@@ -1,16 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ffb347" />
-      <stop offset="100%" stop-color="#ff6b6b" />
-    </linearGradient>
-  </defs>
-  <rect width="128" height="128" rx="28" fill="url(#bg)" />
-  <rect x="16" y="34" width="96" height="62" rx="14" fill="#ffffff" />
-  <rect x="24" y="44" width="16" height="16" rx="4" fill="#ffd166" />
-  <rect x="44" y="44" width="16" height="16" rx="4" fill="#70d6ff" />
-  <rect x="64" y="44" width="16" height="16" rx="4" fill="#ff9770" />
-  <rect x="84" y="44" width="16" height="16" rx="4" fill="#80ed99" />
-  <rect x="30" y="66" width="68" height="18" rx="6" fill="#ff8a3d" />
-  <text x="64" y="79" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="13" fill="#ffffff">TYPE!</text>
+  <rect width="128" height="128" fill="#ffd23f"/>
+  <rect x="19" y="25" width="90" height="88" rx="24" fill="#233046"/>
+  <rect x="21.5" y="19.500" width="85" height="80" rx="21" fill="#fff" stroke="#233046" stroke-width="5"/>
+  <path d="M24 80 Q64 68 104 80 V80 a17 17 0 0 1 -17 17 H41 a17 17 0 0 1 -17 -17 Z" fill="#8fd07f"/>
+  <path d="M35 32 V56 M35 33.500 H49 M35 45 H46" fill="none" stroke="#233046" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M80 88 V60" stroke="#2f8f4e" stroke-width="6" stroke-linecap="round"/>
+  <path d="M80 86 C92 73 101 78 101 81 C96 90 87 91 80 88 Z" fill="#5cc46a" stroke="#233046" stroke-width="3.600" stroke-linejoin="round"/>
+  <path d="M80 84 C68 71 59 76 59 79 C64 88 73 89 80 86 Z" fill="#5cc46a" stroke="#233046" stroke-width="3.600" stroke-linejoin="round"/>
+  <g transform="translate(80 54) scale(0.78)"><ellipse transform="rotate(0)" cx="0" cy="-15" rx="10" ry="13.4" fill="#ff5d5d" stroke="#233046" stroke-width="3.6"/><ellipse transform="rotate(60)" cx="0" cy="-15" rx="10" ry="13.4" fill="#ff5d5d" stroke="#233046" stroke-width="3.6"/><ellipse transform="rotate(120)" cx="0" cy="-15" rx="10" ry="13.4" fill="#ff5d5d" stroke="#233046" stroke-width="3.6"/><ellipse transform="rotate(180)" cx="0" cy="-15" rx="10" ry="13.4" fill="#ff5d5d" stroke="#233046" stroke-width="3.6"/><ellipse transform="rotate(240)" cx="0" cy="-15" rx="10" ry="13.4" fill="#ff5d5d" stroke="#233046" stroke-width="3.6"/><ellipse transform="rotate(300)" cx="0" cy="-15" rx="10" ry="13.4" fill="#ff5d5d" stroke="#233046" stroke-width="3.6"/><circle r="9.500" fill="#fff3a8" stroke="#233046" stroke-width="3.600"/></g>
 </svg>

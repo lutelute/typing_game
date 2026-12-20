@@ -1,18 +1,24 @@
 {
   "name": "わくわくタイピング",
   "short_name": "タイピング",
-  "description": "小学生からはじめるiPad対応タイピングゲーム（おてつだいポイント連携対応）",
+  "description": "小学生からはじめる iPad 対応タイピングゲーム",
   "start_url": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#fff9ee",
-  "theme_color": "#ff8a3d",
+  "background_color": "#bfe9fb",
+  "theme_color": "#ffffff",
   "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

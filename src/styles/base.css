@@ -1,0 +1,164 @@
+/* ぜんぶ 同じペンで描いた 絵本。線は キャラクターの輪かくと 同じ色・太さにそろえる */
+@font-face {
+  font-family: 'Mochiy Pop One';
+  src: url('../assets/fonts/MochiyPopOne-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zen Maru Gothic';
+  src: url('../assets/fonts/ZenMaruGothic-Black.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+
+:root {
+  --ink: #233046;
+  --ink-soft: #55627a;
+  --paper: #fff;
+  --paper-2: #eef4f8;
+  --sun: #ffd23f;
+  --berry: #ff5d5d;
+  --grass: #4cc38a;
+  --sky: #58c4f6;
+  --grape: #9b7bff;
+  --line: 3px solid var(--ink);
+  --r: 20px;
+  --drop: 0 5px 0 var(--ink);
+  --title: 'Mochiy Pop One', 'Hiragino Maru Gothic ProN', sans-serif;
+  --body: 'Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'Yu Gothic', sans-serif;
+  --word: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif;
+  --pad-l: env(safe-area-inset-left, 0px);
+  --pad-r: env(safe-area-inset-right, 0px);
+  --pad-t: env(safe-area-inset-top, 0px);
+  --pad-b: env(safe-area-inset-bottom, 0px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+/* 画面そのものは 動かさない。動いてよいのは 下の scroll の わくの 中だけ */
+body { position: fixed; inset: 0; }
+html {
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+body {
+  font-family: var(--body);
+  font-weight: 600;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: #bfe9fb;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+/* Safari は scroll する わくで touch-action を はじめから 数えなおすので、わく ごとに 書く */
+.page, .modal-body, .result-more { touch-action: pan-y; overscroll-behavior: none; }
+.map-pages { touch-action: pan-x; overscroll-behavior: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.3; }
+:focus-visible { outline: 4px solid var(--grape); outline-offset: 3px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 22px;
+  font-family: var(--title);
+  font-size: 18px;
+  line-height: 1.2;
+  border: var(--line);
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: var(--drop);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn-sun { background: var(--sun); }
+.btn-grass { background: #8fe0b4; }
+.btn-sky { background: #a9e0fb; }
+.btn-berry { background: #ffa9a9; }
+.btn-grape { background: #cdbcff; }
+.btn-s { min-height: 44px; padding: 6px 16px; font-size: 15px; border-radius: 16px; box-shadow: 0 4px 0 var(--ink); }
+.btn-l { min-height: 64px; padding: 10px 34px; font-size: 23px; border-radius: 24px; }
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 var(--ink);
+}
+.icon-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.text-btn { min-height: 44px; padding: 4px 12px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 4px; }
+
+.coin, .medal { flex: none; vertical-align: middle; }
+.medal-row { display: inline-flex; gap: 2px; }
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.9em;
+  height: 1.9em;
+  padding: 0 0.4em;
+  font-family: var(--word);
+  font-weight: 900;
+  line-height: 1;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 0.45em;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.segmented { display: flex; border: var(--line); border-radius: 16px; overflow: hidden; background: var(--paper); }
+.segmented button { flex: 1; min-height: 44px; padding: 4px 14px; white-space: nowrap; }
+.segmented button + button { border-left: 2px solid var(--ink); }
+.segmented .is-on { background: var(--sun); }
+
+.modal { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.modal.is-wide { width: min(820px, calc(100vw - 24px)); }
+.modal:focus { outline: 0; }
+.modal::backdrop { background: rgb(35 48 70 / 0.55); }
+.modal-card { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); background: var(--paper); border: 4px solid var(--ink); border-radius: 28px; box-shadow: 0 8px 0 var(--ink); overflow: hidden; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 14px 24px; border-bottom: var(--line); background: #a9e0fb; }
+.modal-head h2 { font-size: 22px; }
+.modal-body { padding: 20px 24px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+.field { display: grid; gap: 6px; }
+.field input {
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 16px;
+  font-size: 18px;
+  border: var(--line);
+  border-radius: 14px;
+  background: #fff;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.note { font-size: 14px; color: var(--ink-soft); }
+.error { padding: 10px 14px; border-radius: 12px; background: #ffe1e1; color: #8c1f2c; }
+
+.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 40; }
+.confetti i { position: absolute; top: -20px; border-radius: 3px; animation: fall 2s linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .confetti { display: none; }
+}

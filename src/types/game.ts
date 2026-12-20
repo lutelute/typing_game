@@ -1,7 +1,13 @@
 export type RomajiStyle = 'kunrei' | 'hepburn';
 
-export type GuideMode = 'full' | 'hint' | 'off';
+/**
+ * ヒントの出しかた
+ * - auto: 花が そだった キーほど ヒントが おそく出る（既定）
+ * - full: いつも すぐ光る / hint: つぎの1文字だけ / off: 出さない
+ */
+export type GuideMode = 'auto' | 'full' | 'hint' | 'off';
 
+/** practice = のんびり（てきは こうげきしない） / challenge = ゆうき（ハートあり・コイン1.5ばい） */
 export type PlayMode = 'practice' | 'challenge';
 
 export type InputMode = 'direct' | 'romaji';
@@ -10,34 +16,33 @@ export type KeySoundType = 'typing' | 'laser';
 
 export interface TypingPrompt {
   id: string;
-  /** 表示テキスト（例: りんご / F / おさらをあらう） */
+  /** 表示テキスト。ことばの切れ目に半角スペースを入れてよい（打つ必要はない） */
   display: string;
   /** ひらがな読み（directモードの場合はアルファベット文字列） */
   reading: string;
-  /** イラスト代わりの絵文字 */
+  /** ことばの絵 */
   emoji: string;
-  /** 初心者向けのひとことヒント（任意） */
-  hint?: string;
 }
 
 export interface LevelStage {
   id: string;
+  areaId: string;
+  /** エリア番号 1..8 */
   levelNumber: number;
+  /** エリアの中で何番目か 1.. */
+  step: number;
+  isBoss: boolean;
   title: string;
-  subtitle: string;
-  description: string;
-  emoji: string;
-  themeColor: string;
-  accentColor: string;
+  /** このステージで おぼえること */
+  goal: string;
   inputMode: InputMode;
-  /** 1プレイで出題する問題数 */
-  questionCount: number;
-  /** チャレンジモードの目標時間（秒） */
-  targetSeconds: number;
-  /** 基準おてつだいポイント（クリア報酬） */
-  basePoints: number;
-  /** おすすめ対象（例: はじめての子） */
-  badgeLabel: string;
+  /** はじめて出てくるキー */
+  newKeys: string[];
+  /** 「はやさ」メダルの めやす（1分あたりの打鍵数） */
+  targetKpm: number;
+  /** 敵ぜんぶの体力（打鍵数に換算） */
+  keyBudget: number;
+  baseCoins: number;
   prompts: TypingPrompt[];
 }
 
@@ -51,35 +56,71 @@ export interface TypingSettings {
   keySoundType: KeySoundType;
   speechEnabled: boolean;
   unlockAllLevels: boolean;
+  /** 2まいのカードから えらんで打つ */
+  cardChoice: boolean;
+}
+
+export interface Medals {
+  clear: boolean;
+  accuracy: boolean;
+  speed: boolean;
 }
 
 export interface StageRecord {
   stageId: string;
-  bestStars: number; // 0..3
-  bestScore: number;
+  medals: Medals;
   bestAccuracy: number; // 0..100
-  bestTimeSec: number | null;
+  bestKpm: number;
   playCount: number;
   clearedAt?: string;
 }
 
+/** 1回の打鍵の記録。key は「打つべきだったキー」 */
+export interface KeyEvent {
+  key: string;
+  ok: boolean;
+  /** 直前の正解からの時間。ことばの1文字目は null */
+  ms: number | null;
+  /** まちがえて押したキー */
+  pressed?: string;
+}
+
+export interface DefeatedMonster {
+  monsterId: string;
+  shiny: boolean;
+}
+
 export interface SessionResult {
   stageId: string;
-  stageTitle: string;
-  levelNumber: number;
   playMode: PlayMode;
-  totalQuestions: number;
   correctKeys: number;
   missKeys: number;
   maxCombo: number;
-  elapsedSec: number;
+  activeSec: number;
   accuracy: number; // 0..100
-  keysPerMinute: number;
-  score: number;
-  stars: 1 | 2 | 3;
-  earnedPoints: number;
-  counterBreaks?: number;
-  feverCount?: number;
-  isNewBest: boolean;
+  kpm: number;
+  medals: Medals;
+  coins: number;
+  counters: number;
+  specials: number;
+  downs: number;
+  defeated: DefeatedMonster[];
+  keyEvents: KeyEvent[];
+  playedAt: string;
+}
+
+export type TrainingKind = 'drill' | 'weak' | 'water' | 'speed' | 'starfall';
+
+export interface TrainingResult {
+  kind: TrainingKind;
+  correctKeys: number;
+  missKeys: number;
+  activeSec: number;
+  accuracy: number;
+  kpm: number;
+  /** ながれぼしの得点など */
+  score?: number;
+  coins: number;
+  keyEvents: KeyEvent[];
   playedAt: string;
 }

@@ -1,85 +1,51 @@
-# 引き継ぎドキュメント（HANDOFF）
+# 開発の引き継ぎ
 
-このリポジトリは、小学生（初心者）向けの iPad 完全対応タイピングゲーム **「わくわくタイピング 〜 ぼうけん記 〜」** です。
-次のフェーズとして **「お手伝いポイント」「釣りすごろく」とのアカウント・ポイント連携** を実装するための引き継ぎ資料です。
+わくわくタイピングの、コードを読むだけでは分かりにくいことをまとめます。遊びかたは [README.md](README.md) にあります。
 
----
+- 公開: `main` に push → `.github/workflows/deploy.yml` がテストとビルドをして GitHub Pages へ
+- 技術: Vite 6 / React 19 / TypeScript（strict）/ Vitest / lucide-react / 素の CSS
 
-## 1. プロジェクト概要・リンク
+## どこに何があるか
 
-- **ローカルパス**: `/Users/shigenoburyuto/dev/github/game/typing_game`
-- **GitHub**: `https://github.com/lutelute/typing_game`（Public / `main` ブランチ）
-- **公開URL（GitHub Pages）**: `https://lutelute.github.io/typing_game/`
-- **自動デプロイ**: `.github/workflows/deploy.yml`（`main` push で `npm ci` → `npm test` → `npm run build` → GitHub Pages 公開）
-- **技術スタック**: Vite 6 / React 19 / TypeScript (strict) / Vitest / lucide-react / 純CSS
-
-### コマンド
-```bash
-npm run dev    # ローカル起動 (--host 付き。iPadからLAN経由でアクセス可)
-npm test       # Vitest ユニットテスト（現在 5ファイル / 24テスト全合格）
-npm run build  # tsc -b && vite build
-```
-
----
-
-## 2. 現在の実装状況（完了済み）
-
-### 学習設計（「文字より先に、指と場所」）
-- **全8段階カリキュラム**（`src/data/levels.ts`）
-  - **Lv.1** `lv1-home`: ゆびのおうち（ホームポジション `F J D K S L A`）※`inputMode: 'direct'`
-  - **Lv.2** `lv1-rows`: ゆびジャンプ（ホームから上・下・横 `FG JH FR JU DE KI LO JN JM FT JY DC`）※`inputMode: 'direct'`
-  - **Lv.3** `lv1-vowels`: あ・い・う・え・お（ローマ字入門）
-  - **Lv.4** `lv2-short-words`: はじめての2〜3文字単語
-  - **Lv.5** `lv3-animals-food`: 濁音・半濁音・長音・撥音
-  - **Lv.6** `lv4-small-kana`: 促音（っ）・拗音（ゃゅょ）
-  - **Lv.7** `lv5-otetsudai`: おてつだいミッション（短い文）
-  - **Lv.8** `lv6-master`: マスターチャレンジ（長文・つりすごろく＆おてつだいワード含む）
-- **指・場所ファーストUI**:
-  - `src/data/keyboard.ts`: 全キーに担当指・行・ホーム起点 (`homeAnchor`)・移動方向 (`moveDir`, `moveLabel`) を定義
-  - `src/components/HandGuide.tsx`: 左右10本指SVGイラスト＋ホームからの移動方向ガイド
-  - `src/components/VirtualKeyboard.tsx`: 白ベースの清潔な3Dキーボード。次に打つキーがオレンジ発光し、移動が必要なキーでは出発点のホームキーにドット＆枠を表示
-
-### ローマ字＆iPadOS入力対策
-- `src/engine/romaji.ts`: 訓令式・ヘボン式ガイド切替可能（入力は両方＋`っ`重ね打ち/`ltu`/`xtu`・`ん`単体`n`/`nn`・拗音分割すべて受理）
-- `src/engine/keyNormalizer.ts`: iPadOS Safari × 外付けキーボード対策済み
-  - Space/Enter/Tab/矢印での誤スクロール＆ボタン誤爆防止（`capture: true` + プレイ中ボタン `tabIndex={-1}` + `blur()`）
-  - 長音/スマートダッシュ（`ー`/`－`/`–`/`—` → `'-'`）、全角英字、Space揺れ、IME ON（`Process`/`Unidentified`）の `e.code` フォールバック
-  - `e.repeat` 無視（長押し連続ミス防止）、`-webkit-touch-callout: none`
-
-### ゲーム性・ビジュアル・サウンド
-- `src/components/GameArt.tsx`: 統一テイストのオリジナルSVGアート（勇者＋4種の装備武器、モンスター/ボス/おとも全種、宝箱）
-- `src/components/AdventureMap.tsx` & `src/components/HomeScreen.tsx`: 8エリアのS字絵本ワールドマップ＋右しゅつげきカードの2ペイン構成（`ぼうけん` / `なかま・きろく` の2タブ）
-- `src/components/PlayScreen.tsx`: リアルタイム1キー着弾＆HP減少、敵攻撃チャージ＆カウンターブレイク、コンボによるフィーバータイム、全8体のおとも固有スキル（`src/data/adventure.ts`）、ほし数で解放される4種の勇者ぶき（`src/data/weapons.ts`）
-- `src/engine/sound.ts`: Web Audio API シンセ効果音。正解キー音は音階変化なしの一定ピッチで **「タイピング音（カチッ）」／「射撃音（ピシュッ！）」** をプレイ中ワンタップ切替可能
-
----
-
-## 3. アカウント＆ポイント連携の既存基盤（ここから拡張する）
-
-現在、将来の外部連携を前提に以下の型・サービス・UIがすでに分離実装されています。
-
-| ファイル | 役割 |
+| 場所 | 中身 |
 |---|---|
-| `src/types/account.ts` | `PlayerAccount`, `ExternalProviderType` (`'local' \| 'otetsudai' \| 'tsuri-sugoroku' \| 'custom'`), `ExternalLinkConfig`, `PointLedgerEntry`, `IncomingLinkPayload`, `OutgoingPointsPayload` |
-| `src/services/storage.ts` | `localStorage` (`wakuwaku_typing_app_v1`) 永続化、複数アカウント管理、`applyIncomingExternalLink()`, `recordSessionToAccount()`（クリアごとに `totalPoints` / `pendingSyncPoints` / `pointHistory` を更新） |
-| `src/services/accountBridge.ts` | 外部アプリ連携アダプター。URLパラメータ引き継ぎ（`parseIncomingLinkFromSearch`）、標準ポイントペイロード出力（`buildOutgoingPointsPayload`）、戻りURL生成（`buildReturnUrlWithPoints`）、`postMessage` 通知、`markAccountPointsSynced()` |
-| `src/components/AccountModal.tsx` | きょうだい複数アカウント切替・新規作成UI |
-| `src/components/SettingsModal.tsx` | 「アカウント・ポイントれんけい」タブUI（プロバイダ選択・外部ID/URL・未同期ポイント履歴） |
+| `src/data/levels.ts` | 8 エリア・41 ステージと言葉。エリアの id（`lv1-home` など）は保存データの鍵なので変えない |
+| `src/data/adventure.ts` | 敵 32 体と特徴（かたい・すばやい・かくれんぼ）、仲間 8 体のスキル |
+| `src/engine/battle.ts` | 戦闘。React に依存しないクラスで、`press()` と `tick()` が出来事の配列を返す |
+| `src/engine/keyStats.ts` | キーごとの成績と花の 6 段階。段階は下がらず、しばらく打たないと「のどがかわく」 |
+| `src/engine/trainer.ts` | 練習の出題（水やり・苦手・60 秒） |
+| `src/engine/starfall.ts` | 流れ星 |
+| `src/engine/romaji.ts`, `keyNormalizer.ts` | ローマ字の判定と、iPad の Safari・日本語入力への対策 |
+| `src/services/storage.ts` | 保存データ v2 と、旧 v1 からの移行 |
+| `src/offline/sw.js` | 通信がないときに開けるようにする Service Worker |
+| `src/hooks/useGame.ts` | 画面から使う状態。変わるたびに localStorage へ保存する |
 
-### 現在のURL起動パラメータ仕様
-- 外部アカウント引き継ぎ: `/?provider=otetsudai&userId=<id>&name=<表示名>&returnUrl=<戻りURL>`（`provider=tsuri-sugoroku` も対応）
-- 特定ステージ直起動: `/?stage=lv1-home`（Lv.1〜Lv.8の任意ステージID）
+## 遊びの決めごと
 
----
+- **ゲームオーバーはない。** ハートが 0 になると仲間が助けてくれる。
+- **敵の攻撃の間隔は、その子がいま打っている速さから決まる**（`Battle.resetAttack`）。全ステージを模擬の子で通した目安は、めやすの速さで反撃 2〜5 回・被弾 1 回未満、めやすの 6 割でミス 2 割の子で反撃 3〜6 回・被弾 1〜3 回。数値を変えたら `battle.test.ts` の「カウンターの チャンスが くる」を確かめる。
+- 武器はメダルの数で手に入る。コインは使うものではなく、称号を決めるがんばりの目安。
 
-## 4. 次のタスク（Claude への引き継ぎ事項）
+## 安全のための決めごと
 
-1. **連携先アプリの仕様確認**
-   - ユーザーの「お手伝いポイント」アプリおよび「釣りすごろく」アプリのリポジトリ／データストア（Firebase / Supabase / API / 共通認証など）を確認する。
-2. **アカウント・ポイントの本連携実装**
-   - `src/services/accountBridge.ts` と `src/services/storage.ts` を軸に、お手伝いポイント・釣りすごろくの実際のアカウント認証・ポイント加算処理へ接続する。
-   - 重要：**タイピングゲーム内の武器解放は「獲得ほし数」ベースにしてあり、おてつだいポイントは消費しない設計**なので、外部アプリ側のポイント残高と整合しやすい。
-   - 重複加算を防ぐため、`PointLedgerEntry.id`（冪等キー）と `synced` フラグを活用して安全に同期する。
-3. **実機フィードバック反映（必要時）**
-   - お子さんが Lv.1〜Lv.2 でキーボードの場所練習をした感想をもとに、問題数・難易度・表示を調整する。
-   - 変更後は `npm test && npm run build` を通し、`main` へ push すれば GitHub Pages に自動反映される。
+サーバーもログインもない、ファイルを配るだけのサイトにしてある。守る秘密を持たないことが、いちばんの守りになる。
+
+- **外と通信しない。** ビルドした `index.html` に CSP を入れ（`vite.config.ts` の `contentSecurityPolicy()`）、自分のサイト以外のプログラム・画像・通信をブラウザに断らせる。外のサービスを使うなら、この指定をゆるめることになるので、必要かどうかから考える。
+- `dangerouslySetInnerHTML` や `innerHTML` を使わない。名前などは React がただの文字として出す。
+- URL から受け取るのは `?stage=` だけで、実在するステージの id でなければ無視する。
+- パスワード・API キー・個人の情報を、コードにも保存データにも入れない。このリポジトリはだれでも読める。
+- 開発サーバーは `localhost` だけに開く。`--host` を付けると、同じ Wi-Fi の全員に見える。
+- 部品を足したり更新したりしたら `npm audit` を見る。
+
+## オフライン
+
+- `src/offline/sw.js` がひな形。ビルドのとき `vite.config.ts` の `offline()` がファイルの一覧と版の番号を書きこみ、`dist/sw.js` にする。開発サーバーでは動かない。
+- 新しい版は、開いている画面を全部閉じてから入れ替わる。遊んでいる途中で古いファイルが消えないようにするため。通信があるときは、`index.html` は先に新しいものを取りに行く。
+- `https://` か `localhost` でしか動かない。`http://` で開いた iPad では、オフラインは試せない。
+- 自動テストで確かめるときは、Playwright の WebKit を `launchPersistentContext` で起動しない。Cache Storage への保存が常に空になる（ふつうの `launch()` なら動く）。
+
+## 気をつけること
+
+- 見出しの書体（`src/assets/fonts/`）は使う文字だけに切り出してある。見出しやボタンに新しい漢字を足したら作り直す。切り出しにない漢字は別の書体で出る。
+- 画面の文は、言葉の間に空白を入れて書く。`word-break: keep-all` で空白のところだけ折り返している。
+- 画面は動かない作りにしてある（`base.css` の `body` と `src/services/holdStill.ts`）。スクロールするわくを増やしたら、そのわくに `touch-action: pan-y` を書く。書かないと、iPad でそこだけ拡大できてしまうか、逆にスクロールできなくなる。

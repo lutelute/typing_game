@@ -1,367 +1,282 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import type {
-  LevelStage,
-  PlayMode,
-  SessionResult,
-  TypingSettings,
-} from './types/game';
-import type {
-  ExternalLinkConfig,
-  ExternalProviderType,
-  PlayerAccount,
-} from './types/account';
-import { LEVEL_STAGES } from './data/levels';
-import { getCompanionById, type CompanionDef } from './data/adventure';
-import { getWeaponById, type WeaponId } from './data/weapons';
-import {
-  applyIncomingExternalLink,
-  createNewAccount,
-  loadAppState,
-  recordSessionToAccount,
-  saveAppState,
-  type BadgeDefinition,
-  type PersistedAppState,
-} from './services/storage';
-import {
-  EXTERNAL_PROVIDERS,
-  markAccountPointsSynced,
-  parseIncomingLinkFromSearch,
-} from './services/accountBridge';
-import { soundEngine } from './engine/sound';
-import { HeaderBar, type HomeTab } from './components/HeaderBar';
-import { HomeScreen } from './components/HomeScreen';
-import { PlayScreen } from './components/PlayScreen';
-import { ResultScreen } from './components/ResultScreen';
-import { AccountModal } from './components/AccountModal';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChartColumn, Check, Droplets, Flower2, Map as MapIcon, PawPrint, Settings, Sparkles } from 'lucide-react';
+import type { DailyTaskId } from './types/account';
+import type { PlayMode, SessionResult, TrainingResult } from './types/game';
+import { BattleScreen } from './components/BattleScreen';
+import { DrillScreen, type DrillSpec } from './components/DrillScreen';
+import { FriendsScreen } from './components/FriendsScreen';
+import { MapScreen } from './components/MapScreen';
+import { PlayersModal } from './components/PlayersModal';
+import { RecordScreen } from './components/RecordScreen';
+import { StageResult, TrainingResultView } from './components/ResultScreen';
 import { SettingsModal } from './components/SettingsModal';
+import { StarfallScreen } from './components/StarfallScreen';
+import { makeDrill, TrainingScreen } from './components/TrainingScreen';
+import { Coin } from './components/ui';
+import { getNextStage, getStageById, LEVEL_STAGES } from './data/levels';
+import { getPlayerRank, isStageUnlocked } from './engine/scoring';
+import { soundEngine } from './engine/sound';
+import { useGame } from './hooks/useGame';
+import { getTodayKey } from './services/dates';
+import { shuffle } from './engine/random';
+import { DAILY_TASKS, recordStage, recordTraining, type ProgressOutcome } from './services/progress';
+import { createNewAccount, earnedCoins, stageFromSearch } from './services/storage';
 
-type ViewState =
+type Tab = 'map' | 'training' | 'friends' | 'record';
+
+type View =
   | { kind: 'home' }
-  | { kind: 'play'; stageId: string; runKey: number }
-  | {
-      kind: 'result';
-      stageId: string;
-      result: SessionResult;
-      newBadges: BadgeDefinition[];
-      newCompanion: CompanionDef | null;
-    };
+  | { kind: 'battle'; run: number }
+  | { kind: 'battle-result'; result: SessionResult; outcome: ProgressOutcome }
+  | { kind: 'drill'; spec: DrillSpec; run: number }
+  | { kind: 'starfall'; keys: string[]; run: number }
+  | { kind: 'training-result'; title: string; result: TrainingResult; outcome: ProgressOutcome; again: () => void };
 
-export const App: React.FC = () => {
-  const [appState, setAppState] = useState<PersistedAppState>(() => {
-    const initial = loadAppState();
-    const incoming = parseIncomingLinkFromSearch(window.location.search);
-    if (incoming) {
-      const linked = applyIncomingExternalLink(initial, incoming);
-      saveAppState(linked.state);
-      return linked.state;
-    }
-    return initial;
-  });
+const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
+  { id: 'map', label: 'ぼうけん', icon: <MapIcon size={28} strokeWidth={2.6} /> },
+  { id: 'training', label: 'とっくん', icon: <Flower2 size={28} strokeWidth={2.6} /> },
+  { id: 'friends', label: 'なかま', icon: <PawPrint size={28} strokeWidth={2.6} /> },
+  { id: 'record', label: 'きろく', icon: <ChartColumn size={28} strokeWidth={2.6} /> },
+];
 
-  const [incomingToast, setIncomingToast] = useState<string | null>(() => {
-    const incoming = parseIncomingLinkFromSearch(window.location.search);
-    if (!incoming) return null;
-    const prov = EXTERNAL_PROVIDERS[incoming.provider];
-    return `${prov.emoji} ${prov.shortLabel}のアカウント（${incoming.name || incoming.externalUserId}）でログインしました！`;
-  });
+const DAILY_INFO: Record<DailyTaskId, { label: string; icon: React.ReactNode }> = {
+  water: { label: 'みずやり', icon: <Droplets size={20} strokeWidth={2.6} /> },
+  weak: { label: 'にがて', icon: <Sparkles size={20} strokeWidth={2.6} /> },
+  stage: { label: 'ぼうけん', icon: <MapIcon size={20} strokeWidth={2.6} /> },
+};
 
-  const [playMode, setPlayMode] = useState<PlayMode>('practice');
-  const [homeTab, setHomeTab] = useState<HomeTab>('adventure');
-  const [view, setView] = useState<ViewState>(() => {
-    const stageParam = new URLSearchParams(window.location.search).get('stage');
-    if (stageParam && LEVEL_STAGES.some((s) => s.id === stageParam)) {
-      return { kind: 'play', stageId: stageParam, runKey: Date.now() };
-    }
-    return { kind: 'home' };
-  });
-  const [showAccountModal, setShowAccountModal] = useState(false);
-  const [settingsModalTab, setSettingsModalTab] = useState<'play' | 'link' | null>(
-    null
-  );
+let runCount = 0;
 
-  const activeAccount: PlayerAccount = useMemo(() => {
-    return (
-      appState.accounts.find((a) => a.id === appState.activeAccountId) ??
-      appState.accounts[0]
-    );
-  }, [appState]);
+const App: React.FC = () => {
+  const game = useGame();
+  const { account } = game;
+  const { settings, stageRecords } = account;
+  const [tab, setTab] = useState<Tab>('map');
+  const [view, setView] = useState<View>({ kind: 'home' });
+  const [modal, setModal] = useState<'settings' | 'players' | null>(null);
+  const [mode, setMode] = useState<PlayMode>('practice');
+  const [picked, setPicked] = useState<string | null>(() => stageFromSearch(window.location.search));
 
-  // localStorage 永続化
-  useEffect(() => {
-    saveAppState(appState);
-  }, [appState]);
-
-  // 効果音設定・打鍵音タイプを反映
-  useEffect(() => {
-    soundEngine.setEnabled(activeAccount.settings.soundEnabled);
-    soundEngine.setKeySoundType(activeAccount.settings.keySoundType);
-  }, [activeAccount.settings.soundEnabled, activeAccount.settings.keySoundType]);
-
-  // 外部引き継ぎトーストを数秒後に閉じる
-  useEffect(() => {
-    if (!incomingToast) return;
-    const t = window.setTimeout(() => setIncomingToast(null), 4500);
-    return () => window.clearTimeout(t);
-  }, [incomingToast]);
-
-  const updateActiveAccount = useCallback(
-    (updater: (acc: PlayerAccount) => PlayerAccount) => {
-      setAppState((prev) => ({
-        ...prev,
-        accounts: prev.accounts.map((acc) =>
-          acc.id === prev.activeAccountId ? updater(acc) : acc
-        ),
-      }));
-    },
-    []
-  );
-
-  const handleUpdateSettings = useCallback(
-    (patch: Partial<TypingSettings>) => {
-      updateActiveAccount((acc) => ({
-        ...acc,
-        settings: { ...acc.settings, ...patch },
-      }));
-    },
-    [updateActiveAccount]
-  );
-
-  const handleUpdateExternalLink = useCallback(
-    (config: ExternalLinkConfig) => {
-      updateActiveAccount((acc) => ({
-        ...acc,
-        externalLink: config,
-      }));
-    },
-    [updateActiveAccount]
-  );
-
-  const handleMarkPointsSynced = useCallback(() => {
-    updateActiveAccount((acc) => markAccountPointsSynced(acc));
-  }, [updateActiveAccount]);
-
-  const handleCreateAccount = useCallback(
-    (params: {
-      name: string;
-      avatar: string;
-      color: string;
-      provider: ExternalProviderType;
-      externalUserId: string;
-    }) => {
-      const created = createNewAccount({
-        name: params.name,
-        avatar: params.avatar,
-        color: params.color,
-        externalLink: {
-          provider: params.provider,
-          externalUserId: params.externalUserId,
-        },
-      });
-      setAppState((prev) => ({
-        ...prev,
-        activeAccountId: created.id,
-        accounts: [...prev.accounts, created],
-      }));
-      setShowAccountModal(false);
-    },
-    []
-  );
-
-  const handleDeleteAccount = useCallback((accountId: string) => {
-    setAppState((prev) => {
-      if (prev.accounts.length <= 1) return prev;
-      const remaining = prev.accounts.filter((a) => a.id !== accountId);
-      return {
-        ...prev,
-        activeAccountId:
-          prev.activeAccountId === accountId
-            ? remaining[0].id
-            : prev.activeAccountId,
-        accounts: remaining,
-      };
+  /** まだ選んでいなければ、いちばん先の 遊べるステージ */
+  const frontier = useMemo(() => {
+    let last = LEVEL_STAGES[0].id;
+    LEVEL_STAGES.forEach((s, i) => {
+      if (isStageUnlocked(i, LEVEL_STAGES, stageRecords, false)) last = s.id;
     });
+    return last;
+  }, [stageRecords]);
+  const pickedIndex = LEVEL_STAGES.findIndex((s) => s.id === picked);
+  const stageId =
+    picked && isStageUnlocked(pickedIndex, LEVEL_STAGES, stageRecords, settings.unlockAllLevels) ? picked : frontier;
+  const stage = getStageById(stageId)!;
+  const today = getTodayKey();
+
+  useEffect(() => {
+    // 起動リンクの ?userId= などは 読み終えたら 消す（読みなおしで 二度はたらかないように）
+    if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
   }, []);
+  useEffect(() => {
+    soundEngine.setEnabled(settings.soundEnabled);
+    soundEngine.setKeySoundType(settings.keySoundType);
+  }, [settings.soundEnabled, settings.keySoundType]);
 
-  const handleSelectStage = useCallback((stage: LevelStage) => {
-    setView({ kind: 'play', stageId: stage.id, runKey: Date.now() });
-  }, []);
+  const save = (outcome: ProgressOutcome) => {
+    game.updateAccount(account.id, () => outcome.account);
+  };
+  const startBattle = (id = stageId) => {
+    soundEngine.unlock();
+    setPicked(id);
+    setView({ kind: 'battle', run: ++runCount });
+  };
+  const startDrill = (spec: DrillSpec) => {
+    if (spec.prompts.length > 0) setView({ kind: 'drill', spec, run: ++runCount });
+  };
+  const trainKeys = (keys: string[]) => startDrill(makeDrill('weak', account, today, { keys }));
+  const home = (to: Tab = tab) => {
+    setTab(to);
+    setView({ kind: 'home' });
+  };
 
-  const handleSelectCompanion = useCallback(
-    (companionId: string) => {
-      updateActiveAccount((acc) => ({
-        ...acc,
-        selectedCompanionId: companionId,
-      }));
-    },
-    [updateActiveAccount]
-  );
+  switch (view.kind) {
+    case 'battle':
+      return (
+        <BattleScreen
+          key={view.run}
+          stage={stage}
+          playMode={mode}
+          account={account}
+          onExit={() => home('map')}
+          onFinish={(result) => {
+            const outcome = recordStage({ account, today, result });
+            save(outcome);
+            setView({ kind: 'battle-result', result, outcome });
+          }}
+        />
+      );
+    case 'battle-result': {
+      const next = getNextStage(view.result.stageId);
+      return (
+        <StageResult
+          stage={getStageById(view.result.stageId)!}
+          result={view.result}
+          outcome={view.outcome}
+          partnerId={account.selectedCompanionId}
+          nextStage={next}
+          onNext={() => startBattle(next!.id)}
+          onRetry={() => startBattle(view.result.stageId)}
+          onMap={() => {
+            if (next) setPicked(next.id);
+            home('map');
+          }}
+          onTrain={trainKeys}
+        />
+      );
+    }
+    case 'drill':
+      return (
+        <DrillScreen
+          key={view.run}
+          spec={view.spec}
+          account={account}
+          today={today}
+          onExit={() => home('training')}
+          onFinish={(result) => {
+            const outcome = recordTraining({ account, today, result, ref: view.spec.title });
+            save(outcome);
+            const { spec } = view;
+            setView({ kind: 'training-result', title: spec.title, result, outcome, again: () => startDrill({ ...spec, prompts: shuffle(spec.prompts, Math.random) }) });
+          }}
+        />
+      );
+    case 'starfall':
+      return (
+        <StarfallScreen
+          key={view.run}
+          account={account}
+          keys={view.keys}
+          today={today}
+          onExit={() => home('training')}
+          onFinish={(result) => {
+            const outcome = recordTraining({ account, today, result, ref: 'starfall' });
+            save(outcome);
+            const { keys } = view;
+            setView({
+              kind: 'training-result', title: 'ながれぼし', result, outcome,
+              again: () => setView({ kind: 'starfall', keys, run: ++runCount }),
+            });
+          }}
+        />
+      );
+    case 'training-result':
+      return (
+        <TrainingResultView
+          title={view.title}
+          result={view.result}
+          outcome={view.outcome}
+          onRetry={view.again}
+          onBack={() => home('training')}
+          onTrain={trainKeys}
+        />
+      );
+    case 'home':
+      break;
+  }
 
-  const handleSelectWeapon = useCallback(
-    (weaponId: WeaponId) => {
-      updateActiveAccount((acc) => ({
-        ...acc,
-        selectedWeaponId: weaponId,
-      }));
-    },
-    [updateActiveAccount]
-  );
-
-  const handleCompleteStage = useCallback(
-    (result: SessionResult) => {
-      const {
-        updatedAccount,
-        newlyUnlockedBadges,
-        newlyUnlockedCompanion,
-      } = recordSessionToAccount(activeAccount, result);
-      setAppState((prev) => ({
-        ...prev,
-        accounts: prev.accounts.map((acc) =>
-          acc.id === updatedAccount.id ? updatedAccount : acc
-        ),
-      }));
-      setView({
-        kind: 'result',
-        stageId: result.stageId,
-        result,
-        newBadges: newlyUnlockedBadges,
-        newCompanion: newlyUnlockedCompanion,
-      });
-    },
-    [activeAccount]
-  );
-
-  const currentStage = useMemo(() => {
-    if (view.kind === 'home') return null;
-    return LEVEL_STAGES.find((s) => s.id === view.stageId) ?? null;
-  }, [view]);
-
-  const nextStageAfterCurrent = useMemo(() => {
-    if (!currentStage) return null;
-    const idx = LEVEL_STAGES.findIndex((s) => s.id === currentStage.id);
-    if (idx < 0 || idx + 1 >= LEVEL_STAGES.length) return null;
-    return LEVEL_STAGES[idx + 1];
-  }, [currentStage]);
+  const done = account.daily[today]?.done ?? [];
+  // 上の「きょうの 3つ」は、おしたら すぐ れんしゅうが はじまる
+  const startDaily = (t: DailyTaskId) => {
+    soundEngine.unlock();
+    soundEngine.playTap();
+    if (t === 'stage') setTab('map');
+    else startDrill(makeDrill(t, account, today));
+  };
+  const goTab = (t: Tab) => {
+    soundEngine.unlock();
+    soundEngine.playTap();
+    setTab(t);
+  };
 
   return (
-    <div className={`app-shell ${view.kind === 'play' ? 'is-playing' : ''}`}>
-      {view.kind !== 'play' && (
-        <HeaderBar
-          account={activeAccount}
-          soundEnabled={activeAccount.settings.soundEnabled}
-          homeTab={view.kind === 'home' ? homeTab : undefined}
-          onChangeHomeTab={
-            view.kind === 'home'
-              ? (tab) => {
-                  soundEngine.playTap();
-                  setHomeTab(tab);
-                }
-              : undefined
-          }
-          onToggleSound={() =>
-            handleUpdateSettings({
-              soundEnabled: !activeAccount.settings.soundEnabled,
-            })
-          }
-          onOpenAccountModal={() => {
-            soundEngine.playTap();
-            setShowAccountModal(true);
-          }}
-          onOpenSettingsModal={() => {
-            soundEngine.playTap();
-            setSettingsModalTab('play');
-          }}
-          onGoHome={() => setView({ kind: 'home' })}
-          showHomeLogoClick={view.kind !== 'home'}
-        />
-      )}
+    <div className="shell">
+      <nav className="nav" aria-label="メニュー">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" className={t.id === tab ? 'is-on' : ''} aria-current={t.id === tab ? 'page' : undefined} onClick={() => goTab(t.id)}>
+            {t.icon}
+            <span>{t.label}</span>
+          </button>
+        ))}
+      </nav>
 
-      {incomingToast && (
-        <div className="global-toast" role="status">
-          {incomingToast}
-        </div>
-      )}
+      <header className="topbar">
+        <button type="button" className="me" onClick={() => setModal('players')} aria-label={`${account.name}。プレイヤーを かえる`}>
+          <span className="avatar" style={{ background: account.color }}>{account.avatar}</span>
+          <span><b>{account.name}</b><small>{getPlayerRank(earnedCoins(account)).title}</small></span>
+        </button>
+        <ul className="daily" aria-label="きょうの 3つ">
+          {DAILY_TASKS.map((t) => (
+            <li key={t}>
+              <button type="button" className={done.includes(t) ? 'is-on' : ''} onClick={() => startDaily(t)}>
+                {done.includes(t) ? <Check size={20} strokeWidth={4} /> : DAILY_INFO[t].icon}
+                <span>{DAILY_INFO[t].label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="purse" aria-label={`コイン ${earnedCoins(account)}まい`}>
+          <Coin size={28} /> <b>{earnedCoins(account)}</b>
+        </p>
+        <button type="button" className="icon-btn" aria-label="せってい" onClick={() => setModal('settings')}><Settings size={24} strokeWidth={2.6} /></button>
+      </header>
 
-      {view.kind === 'home' && (
-        <HomeScreen
-          account={activeAccount}
-          activeTab={homeTab}
-          playMode={playMode}
-          onChangePlayMode={setPlayMode}
-          onSelectStage={handleSelectStage}
-          onSelectCompanion={handleSelectCompanion}
-          onSelectWeapon={handleSelectWeapon}
-          onOpenSettingsLinkTab={() => setSettingsModalTab('link')}
-        />
-      )}
+      <main className="main">
+        {game.saveFailed && <p className="save-failed" role="alert">この端末に きろくを ほぞんできません。ブラウザの プライベートモードを やめてみてね。</p>}
+        {tab === 'map' && (
+          <MapScreen account={account} stageId={stageId} mode={mode} onSelect={setPicked} onMode={setMode} onStart={() => startBattle()} />
+        )}
+        {tab === 'training' && (
+          <TrainingScreen account={account} today={today} onDrill={startDrill} onStarfall={(keys) => setView({ kind: 'starfall', keys, run: ++runCount })} />
+        )}
+        {tab === 'friends' && (
+          <FriendsScreen
+            account={account}
+            onCompanion={(id) => game.updateAccount(account.id, (a) => ({ ...a, selectedCompanionId: id }))}
+            onWeapon={(id) => game.updateAccount(account.id, (a) => ({ ...a, selectedWeaponId: id }))}
+          />
+        )}
+        {tab === 'record' && <RecordScreen account={account} today={today} />}
+      </main>
 
-      {view.kind === 'play' && currentStage && (
-        <PlayScreen
-          key={`${currentStage.id}-${view.runKey}`}
-          stage={currentStage}
-          playMode={playMode}
-          settings={activeAccount.settings}
-          previousBestScore={
-            activeAccount.stageRecords[currentStage.id]?.bestScore ?? 0
-          }
-          playerName={activeAccount.name}
-          playerColor={activeAccount.color}
-          companion={getCompanionById(activeAccount.selectedCompanionId)}
-          weapon={getWeaponById(activeAccount.selectedWeaponId)}
-          onChangeKeySoundType={(keySoundType) =>
-            handleUpdateSettings({ keySoundType })
-          }
-          onComplete={handleCompleteStage}
-          onExit={() => setView({ kind: 'home' })}
-        />
-      )}
-
-      {view.kind === 'result' && currentStage && (
-        <ResultScreen
-          result={view.result}
-          nextStage={nextStageAfterCurrent}
-          newlyUnlockedBadges={view.newBadges}
-          newlyUnlockedCompanion={view.newCompanion}
-          onRetry={() =>
-            setView({
-              kind: 'play',
-              stageId: currentStage.id,
-              runKey: Date.now(),
-            })
-          }
-          onPlayNext={() => {
-            if (nextStageAfterCurrent) {
-              setView({
-                kind: 'play',
-                stageId: nextStageAfterCurrent.id,
-                runKey: Date.now(),
-              });
-            }
-          }}
-          onGoHome={() => setView({ kind: 'home' })}
-        />
-      )}
-
-      {showAccountModal && (
-        <AccountModal
-          accounts={appState.accounts}
-          activeAccountId={activeAccount.id}
-          onSelectAccount={(id) =>
-            setAppState((prev) => ({ ...prev, activeAccountId: id }))
-          }
-          onCreateAccount={handleCreateAccount}
-          onDeleteAccount={handleDeleteAccount}
-          onClose={() => setShowAccountModal(false)}
-        />
-      )}
-
-      {settingsModalTab && (
+      {modal === 'settings' && (
         <SettingsModal
-          account={activeAccount}
-          initialTab={settingsModalTab}
-          onUpdateSettings={handleUpdateSettings}
-          onUpdateExternalLink={handleUpdateExternalLink}
-          onMarkPointsSynced={handleMarkPointsSynced}
-          onClose={() => setSettingsModalTab(null)}
+          settings={settings}
+          onChange={(next) => game.updateAccount(account.id, (a) => ({ ...a, settings: { ...a.settings, ...next } }))}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal === 'players' && (
+        <PlayersModal
+          accounts={game.state.accounts}
+          activeId={account.id}
+          onSelect={(id) => {
+            game.commit((s) => ({ ...s, activeAccountId: id }));
+            setPicked(null);
+            setModal(null);
+          }}
+          onAdd={(profile) => {
+            const created = createNewAccount(profile);
+            game.commit((s) => ({ ...s, activeAccountId: created.id, accounts: [...s.accounts, created] }));
+            setPicked(null);
+          }}
+          onEdit={(id, profile) => {
+            game.updateAccount(id, (a) => ({ ...a, ...profile }));
+          }}
+          onDelete={(id) =>
+            game.commit((s) => {
+              const accounts = s.accounts.filter((a) => a.id !== id);
+              return { ...s, accounts, activeAccountId: s.activeAccountId === id ? accounts[0].id : s.activeAccountId };
+            })
+          }
+          onClose={() => setModal(null)}
         />
       )}
     </div>

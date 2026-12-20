@@ -1,287 +1,546 @@
-import type { LevelStage, TypingPrompt } from '../types/game';
+import type { InputMode, LevelStage, TypingPrompt } from '../types/game';
 
 /**
- * 小学生・初心者向けの段階的カリキュラム：
- * Lv.1〜Lv.2 は「文字より先に、指と場所」を体で覚える専用ステージ！
- * Lv.3 以降で母音 → 単語 → 濁音/長音 → 促音/拗音 → おてつだい → 長文へと進む。
+ * 8エリア・41ステージの カリキュラム。
+ *
+ * 1 ホーム → 2 上下のだん → 3 あいうえお・か行 → 4 清音 → 5 濁音・ん・ー
+ * → 6 っ・ゃゅょ → 7 おてつだいのことば → 8 文
+ * 1ステージで新しく出すキー（音）は、ひとかたまりだけにしてある。
  */
-export const LEVEL_STAGES: LevelStage[] = [
+
+type Word = [display: string, emoji: string];
+
+interface StepDef {
+  title: string;
+  goal: string;
+  newKeys?: string[];
+  keyBudget: number;
+  words: Word[] | string;
+}
+
+interface AreaDef {
+  areaId: string;
+  inputMode: InputMode;
+  targetKpm: number;
+  baseCoins: number;
+  steps: StepDef[];
+}
+
+const CURRICULUM: AreaDef[] = [
   {
-    id: 'lv1-home',
-    levelNumber: 1,
-    title: 'ゆびの おうち（まんなか）',
-    subtitle: 'まずは ゆびの ばしょ！F と J から',
-    description: 'もじ より さきに、8本の ゆびの おきばしょ（まんなかの だん）を おぼえよう！',
-    emoji: '🏠',
-    themeColor: '#ff7a2f',
-    accentColor: '#fff1e6',
+    areaId: 'lv1-home',
     inputMode: 'direct',
-    questionCount: 10,
-    targetSeconds: 35,
-    basePoints: 5,
-    badgeLabel: '① ゆびのばしょ',
-    prompts: [
-      { id: 'h1', display: 'F', reading: 'f', emoji: '👆', hint: 'ひだり ひとさしゆび の おうち（ぽっち）' },
-      { id: 'h2', display: 'J', reading: 'j', emoji: '👆', hint: 'みぎ ひとさしゆび の おうち（ぽっち）' },
-      { id: 'h3', display: 'F J', reading: 'fj', emoji: '✨', hint: 'ひだり人 → みぎ人 の じゅんばん！' },
-      { id: 'h4', display: 'D', reading: 'd', emoji: '🌼', hint: 'ひだり なかゆび を そのまま おそう' },
-      { id: 'h5', display: 'K', reading: 'k', emoji: '🍀', hint: 'みぎ なかゆび を そのまま おそう' },
-      { id: 'h6', display: 'D K', reading: 'dk', emoji: '🎵', hint: 'りょうて の なかゆび トントン！' },
-      { id: 'h7', display: 'S', reading: 's', emoji: '⭐', hint: 'ひだり くすりゆび の ばしょ' },
-      { id: 'h8', display: 'L', reading: 'l', emoji: '🌙', hint: 'みぎ くすりゆび の ばしょ' },
-      { id: 'h9', display: 'A', reading: 'a', emoji: '🍎', hint: 'ひだり こゆび の ばしょ' },
-      { id: 'h10', display: 'F D S A', reading: 'fdsa', emoji: '🖐️', hint: 'ひだりて 4ほん じゅんばんに！' },
-      { id: 'h11', display: 'J K L', reading: 'jkl', emoji: '✋', hint: 'みぎて 3ぼん じゅんばんに！' },
-      { id: 'h12', display: 'A S D F', reading: 'asdf', emoji: '🎉', hint: 'まんなかの だん マスター！' },
+    targetKpm: 20,
+    baseCoins: 6,
+    steps: [
+      {
+        title: 'F と J',
+        goal: 'ひとさしゆびの おうち',
+        newKeys: ['f', 'j'],
+        keyBudget: 30,
+        words: 'ff jj fj jf ffj jjf fjf jfj fjj jff',
+      },
+      {
+        title: 'D と K',
+        goal: 'なかゆびの おうち',
+        newKeys: ['d', 'k'],
+        keyBudget: 34,
+        words: 'dd kk dk kd fd jk dkd kdk fdf jkj dfk kjd',
+      },
+      {
+        title: 'S と L',
+        goal: 'くすりゆびの おうち',
+        newKeys: ['s', 'l'],
+        keyBudget: 36,
+        words: 'ss ll sl ls sd lk sdf lkj sls lsl dsd klk',
+      },
+      {
+        title: 'A と ;',
+        goal: 'こゆびの おうち',
+        newKeys: ['a', ';'],
+        keyBudget: 38,
+        words: 'aa ;; a; ;a as ;l asd ;lk aja ;f; sas l;l',
+      },
+      {
+        title: 'ゆびの おうち ぜんぶ',
+        goal: '8本の ゆびで ボスに ちょうせん',
+        keyBudget: 56,
+        words: 'asdf jkl; fdsa ;lkj fjdk slaj a;sl dkfj sdkl asjk ljfd ;akd',
+      },
     ],
   },
   {
-    id: 'lv1-rows',
-    levelNumber: 2,
-    title: 'ゆびジャンプ（うえ・した・よこ）',
-    subtitle: 'ホームから うえ・した へ のばしてみよう',
-    description: 'F と J に もどりながら、うえの だん・したの だん・となり の ばしょを ゆびで おぼえよう！',
-    emoji: '🦘',
-    themeColor: '#14b8a6',
-    accentColor: '#ccfbf1',
+    areaId: 'lv1-rows',
     inputMode: 'direct',
-    questionCount: 10,
-    targetSeconds: 42,
-    basePoints: 6,
-    badgeLabel: '② ゆびのうごき',
-    prompts: [
-      { id: 'r1', display: 'F G', reading: 'fg', emoji: '👉', hint: 'ひだり人：F から → みぎどなり G へ！' },
-      { id: 'r2', display: 'J H', reading: 'jh', emoji: '👈', hint: 'みぎ人：J から ← ひだりどなり H へ！' },
-      { id: 'r3', display: 'F R', reading: 'fr', emoji: '⬆️', hint: 'ひだり人：F から ↑ うえ の R へ！' },
-      { id: 'r4', display: 'J U', reading: 'ju', emoji: '⬆️', hint: 'みぎ人：J から ↑ うえ の U へ！' },
-      { id: 'r5', display: 'D E', reading: 'de', emoji: '⬆️', hint: 'ひだり中：D から ↑ うえ の E へ！' },
-      { id: 'r6', display: 'K I', reading: 'ki', emoji: '⬆️', hint: 'みぎ中：K から ↑ うえ の I へ！' },
-      { id: 'r7', display: 'L O', reading: 'lo', emoji: '⬆️', hint: 'みぎ薬：L から ↑ うえ の O へ！' },
-      { id: 'r8', display: 'J N', reading: 'jn', emoji: '⬇️', hint: 'みぎ人：J から ↙ した の N へ！' },
-      { id: 'r9', display: 'J M', reading: 'jm', emoji: '⬇️', hint: 'みぎ人：J から ↓ した の M へ！' },
-      { id: 'r10', display: 'F T', reading: 'ft', emoji: '↗️', hint: 'ひだり人：F から ↗ ななめうえ T へ！' },
-      { id: 'r11', display: 'J Y', reading: 'jy', emoji: '↖️', hint: 'みぎ人：J から ↖ ななめうえ Y へ！' },
-      { id: 'r12', display: 'D C', reading: 'dc', emoji: '⬇️', hint: 'ひだり中：D から ↓ した の C へ！' },
+    targetKpm: 26,
+    baseCoins: 8,
+    steps: [
+      {
+        title: 'G と H',
+        goal: 'よこに 1つ ジャンプ',
+        newKeys: ['g', 'h'],
+        keyBudget: 40,
+        words: 'fg jh gf hj fgf jhj gh hg gfd hjk dfg kjh',
+      },
+      {
+        title: 'R・T・Y・U',
+        goal: 'ひとさしゆびで うえへ',
+        newKeys: ['r', 'u', 't', 'y'],
+        keyBudget: 44,
+        words: 'fr ju frf juj ft jy ftf jyj rt uy fru jut try',
+      },
+      {
+        title: 'E・I・W・O',
+        goal: 'なかゆび・くすりゆびで うえへ',
+        newKeys: ['e', 'i', 'w', 'o'],
+        keyBudget: 46,
+        words: 'de ki ded kik sw lo sws lol we oi wei ore ride two',
+      },
+      {
+        title: 'V・B・N・M',
+        goal: 'ひとさしゆびで したへ',
+        newKeys: ['n', 'm', 'b', 'v'],
+        keyBudget: 48,
+        words: 'jn jm jnj jmj fb fv fbf fvf nm bv men bone moon big',
+      },
+      {
+        title: 'Z・X・C・Q・P',
+        goal: 'こゆび・くすりゆびの ジャンプ',
+        newKeys: ['p', 'z', 'c', 'x', 'q'],
+        keyBudget: 48,
+        words: ';p ;p; az aza dc dcd sx sxs aq aqa pc zoo fox pin',
+      },
+      {
+        title: 'ぜんぶの だん',
+        goal: 'どの キーにも とどくかな',
+        keyBudget: 64,
+        words: 'dog cat box king milk jump frog bird lion zebra queen tiger panda',
+      },
     ],
   },
   {
-    id: 'lv1-vowels',
-    levelNumber: 3,
-    title: 'あ・い・う・え・お',
-    subtitle: 'ゆびの ばしょが わかったら ローマ字へ！',
-    description: 'すべての ローマ字の もとに なる A・I・U・E・O を もじ と つなげよう！',
-    emoji: '🌈',
-    themeColor: '#f59e0b',
-    accentColor: '#fef3c7',
+    areaId: 'lv1-vowels',
     inputMode: 'romaji',
-    questionCount: 10,
-    targetSeconds: 42,
-    basePoints: 7,
-    badgeLabel: '③ もじ入門',
-    prompts: [
-      { id: 'v1', display: 'あ', reading: 'あ', emoji: '🐜', hint: '「あ」は ひだり こゆび（A）' },
-      { id: 'v2', display: 'い', reading: 'い', emoji: '🍓', hint: '「い」は みぎ なかゆび を ↑うえ（I）' },
-      { id: 'v3', display: 'う', reading: 'う', emoji: '🐰', hint: '「う」は みぎ ひとさしゆび を ↑うえ（U）' },
-      { id: 'v4', display: 'え', reading: 'え', emoji: '✏️', hint: '「え」は ひだり なかゆび を ↑うえ（E）' },
-      { id: 'v5', display: 'お', reading: 'お', emoji: '🍙', hint: '「お」は みぎ くすりゆび を ↑うえ（O）' },
-      { id: 'v6', display: 'あい', reading: 'あい', emoji: '❤️', hint: 'A と I を つなげよう' },
-      { id: 'v7', display: 'うえ', reading: 'うえ', emoji: '⬆️', hint: 'U と E！' },
-      { id: 'v8', display: 'あお', reading: 'あお', emoji: '🔵', hint: 'A と O！' },
-      { id: 'v9', display: 'いえ', reading: 'いえ', emoji: '🏡', hint: 'I と E！' },
-      { id: 'v10', display: 'うお', reading: 'うお', emoji: '🐟', hint: 'U と O！' },
-      { id: 'v11', display: 'おい', reading: 'おい', emoji: '📢', hint: 'O と I！' },
-      { id: 'v12', display: 'あいう', reading: 'あいう', emoji: '🔤', hint: '3もじ れんぞく！' },
-      { id: 'v13', display: 'あいうえお', reading: 'あいうえお', emoji: '🌈', hint: 'さいごの チャレンジ！' },
+    targetKpm: 34,
+    baseCoins: 10,
+    steps: [
+      {
+        title: 'あ・い・う',
+        goal: 'A・I・U',
+        keyBudget: 36,
+        words: [
+          ['あ', '🐜'], ['い', '🍓'], ['う', '🐰'], ['あい', '❤️'], ['いう', '💬'],
+          ['うあ', '🎵'], ['あう', '🤝'], ['いい', '👍'], ['あいう', '🔤'], ['ういあ', '🎶'],
+        ],
+      },
+      {
+        title: 'え・お',
+        goal: 'E・O',
+        keyBudget: 38,
+        words: [
+          ['え', '🖼️'], ['お', '🍙'], ['うえ', '⬆️'], ['あお', '🔵'], ['いえ', '🏠'],
+          ['おい', '📢'], ['えお', '🎵'], ['うお', '🐟'], ['えい', '🪁'], ['おおい', '🙋'],
+        ],
+      },
+      {
+        title: 'あいうえおの ことば',
+        goal: '5つの おとを つなげる',
+        keyBudget: 46,
+        words: [
+          ['あい', '❤️'], ['いえ', '🏠'], ['あお', '🔵'], ['うえ', '⬆️'], ['おう', '👑'],
+          ['うお', '🐟'], ['おい', '📢'], ['あおい', '🟦'], ['おおい', '🙋'], ['いいえ', '🙅'],
+          ['あいうえお', '🌈'],
+        ],
+      },
+      {
+        title: 'かきくけこ',
+        goal: 'K + あいうえお',
+        keyBudget: 54,
+        words: [
+          ['か', '🦟'], ['き', '🌳'], ['いか', '🦑'], ['かき', '🟠'], ['かお', '😀'],
+          ['えき', '🚉'], ['こい', '🎏'], ['いけ', '🏞️'], ['あか', '🔴'], ['きく', '👂'],
+          ['おか', '⛰️'], ['くうき', '💨'], ['おおきい', '🐘'],
+        ],
+      },
+      {
+        title: 'にじいろ チャレンジ',
+        goal: 'あ行・か行の ことば',
+        keyBudget: 76,
+        words: [
+          ['いか', '🦑'], ['かお', '😀'], ['えき', '🚉'], ['あき', '🍁'], ['こえ', '🗣️'],
+          ['あかい', '🔴'], ['きかい', '🤖'], ['くうき', '💨'], ['おおきい', '🐘'], ['かきくけこ', '🎵'],
+          ['あいうえお', '🌈'],
+        ],
+      },
     ],
   },
   {
-    id: 'lv2-short-words',
-    levelNumber: 4,
-    title: 'はじめての ことば',
-    subtitle: '2〜3もじの みじかい たんご',
-    description: '「ねこ」「いぬ」「うみ」など、みぢかな ことばを うってみよう！',
-    emoji: '🐱',
-    themeColor: '#10b981',
-    accentColor: '#d1fae5',
+    areaId: 'lv2-short-words',
     inputMode: 'romaji',
-    questionCount: 10,
-    targetSeconds: 50,
-    basePoints: 9,
-    badgeLabel: 'しょきゅう',
-    prompts: [
-      { id: 's1', display: 'ねこ', reading: 'ねこ', emoji: '🐱' },
-      { id: 's2', display: 'いぬ', reading: 'いぬ', emoji: '🐶' },
-      { id: 's3', display: 'うみ', reading: 'うみ', emoji: '🌊' },
-      { id: 's4', display: 'やま', reading: 'やま', emoji: '⛰️' },
-      { id: 's5', display: 'あめ', reading: 'あめ', emoji: '☔' },
-      { id: 's6', display: 'はな', reading: 'はな', emoji: '🌸' },
-      { id: 's7', display: 'そら', reading: 'そら', emoji: '☀️' },
-      { id: 's8', display: 'くも', reading: 'くも', emoji: '☁️' },
-      { id: 's9', display: 'ほし', reading: 'ほし', emoji: '⭐' },
-      { id: 's10', display: 'くま', reading: 'くま', emoji: '🐻' },
-      { id: 's11', display: 'かに', reading: 'かに', emoji: '🦀' },
-      { id: 's12', display: 'たこ', reading: 'たこ', emoji: '🐙' },
-      { id: 's13', display: 'かめ', reading: 'かめ', emoji: '🐢' },
-      { id: 's14', display: 'とり', reading: 'とり', emoji: '🐦' },
-      { id: 's15', display: 'かさ', reading: 'かさ', emoji: '☂️' },
-      { id: 's16', display: 'くつ', reading: 'くつ', emoji: '👟' },
-      { id: 's17', display: 'とまと', reading: 'とまと', emoji: '🍅' },
-      { id: 's18', display: 'さかな', reading: 'さかな', emoji: '🐟' },
-      { id: 's19', display: 'くるま', reading: 'くるま', emoji: '🚗' },
-      { id: 's20', display: 'すいか', reading: 'すいか', emoji: '🍉' },
+    targetKpm: 42,
+    baseCoins: 12,
+    steps: [
+      {
+        title: 'さしすせそ',
+        goal: 'S + あいうえお',
+        keyBudget: 62,
+        words: [
+          ['かさ', '☂️'], ['すし', '🍣'], ['あし', '🦶'], ['うし', '🐮'], ['いす', '🪑'],
+          ['しお', '🧂'], ['くさ', '🌿'], ['あさ', '🌅'], ['せかい', '🌏'], ['すいか', '🍉'],
+          ['おかし', '🍬'], ['うそ', '🤥'], ['さしすせそ', '🎵'],
+        ],
+      },
+      {
+        title: 'たちつてと',
+        goal: 'T + あいうえお',
+        keyBudget: 66,
+        words: [
+          ['たこ', '🐙'], ['くち', '👄'], ['つき', '🌙'], ['くつ', '👟'], ['うた', '🎤'],
+          ['いと', '🧵'], ['たけ', '🎋'], ['とけい', '⏰'], ['たいこ', '🥁'], ['つくえ', '📝'],
+          ['おとこ', '👦'], ['ちかてつ', '🚇'], ['たちつてと', '🎵'],
+        ],
+      },
+      {
+        title: 'な行・は行',
+        goal: 'N と H',
+        keyBudget: 70,
+        words: [
+          ['ねこ', '🐱'], ['いぬ', '🐶'], ['はな', '🌸'], ['ふね', '⛵'], ['ほし', '⭐'],
+          ['なす', '🍆'], ['かに', '🦀'], ['おに', '👹'], ['ほね', '🦴'], ['はし', '🥢'],
+          ['さかな', '🐟'], ['ひこうき', '✈️'], ['きのこ', '🍄'],
+        ],
+      },
+      {
+        title: 'ま・や・ら・わ行',
+        goal: 'M・Y・R・W',
+        keyBudget: 76,
+        words: [
+          ['やま', '⛰️'], ['くるま', '🚗'], ['さくら', '🌸'], ['みみ', '👂'], ['むし', '🐛'],
+          ['ゆき', '❄️'], ['よる', '🌃'], ['とり', '🐦'], ['わに', '🐊'], ['さる', '🐵'],
+          ['かめ', '🐢'], ['もも', '🍑'], ['くり', '🌰'], ['りす', '🐿️'], ['ろうそく', '🕯️'],
+        ],
+      },
+      {
+        title: 'もりの なかまたち',
+        goal: 'なが〜い ことばに ちょうせん',
+        keyBudget: 104,
+        words: [
+          ['ひまわり', '🌻'], ['かたつむり', '🐌'], ['しろくま', '🐻'], ['ふくろう', '🦉'],
+          ['にわとり', '🐔'], ['さつまいも', '🍠'], ['かみなり', '⚡'], ['かまきり', '🦗'],
+          ['あひる', '🦆'], ['こうもり', '🦇'], ['あめ', '☔'], ['かわ', '🏞️'],
+        ],
+      },
     ],
   },
   {
-    id: 'lv3-animals-food',
-    levelNumber: 5,
-    title: 'どうぶつ・たべもの',
-    subtitle: 'てんてん「゛」まる「゜」のばす「ー」',
-    description: 'りんご や ぱんだ、けーき に ちょうせん！「ん」や「ー」も でてくるよ。',
-    emoji: '🍎',
-    themeColor: '#0ea5e9',
-    accentColor: '#e0f2fe',
+    areaId: 'lv3-animals-food',
     inputMode: 'romaji',
-    questionCount: 10,
-    targetSeconds: 60,
-    basePoints: 11,
-    badgeLabel: 'ちゅうきゅう',
-    prompts: [
-      { id: 'a1', display: 'りんご', reading: 'りんご', emoji: '🍎' },
-      { id: 'a2', display: 'ばなな', reading: 'ばなな', emoji: '🍌' },
-      { id: 'a3', display: 'ぶどう', reading: 'ぶどう', emoji: '🍇' },
-      { id: 'a4', display: 'いちご', reading: 'いちご', emoji: '🍓' },
-      { id: 'a5', display: 'みかん', reading: 'みかん', emoji: '🍊', hint: 'さいごの「ん」は N を 2かい！' },
-      { id: 'a6', display: 'めろん', reading: 'めろん', emoji: '🍈', hint: 'さいごの「ん」は NN！' },
-      { id: 'a7', display: 'ぱんだ', reading: 'ぱんだ', emoji: '🐼' },
-      { id: 'a8', display: 'ごりら', reading: 'ごりら', emoji: '🦍' },
-      { id: 'a9', display: 'らいおん', reading: 'らいおん', emoji: '🦁' },
-      { id: 'a10', display: 'ぺんぎん', reading: 'ぺんぎん', emoji: '🐧' },
-      { id: 'a11', display: 'ぞう', reading: 'ぞう', emoji: '🐘' },
-      { id: 'a12', display: 'きりん', reading: 'きりん', emoji: '🦒' },
-      { id: 'a13', display: 'ぷりん', reading: 'ぷりん', emoji: '🍮' },
-      { id: 'a14', display: 'けーき', reading: 'けーき', emoji: '🍰', hint: 'のばす「ー」は みぎうえの ー キー！' },
-      { id: 'a15', display: 'らーめん', reading: 'らーめん', emoji: '🍜' },
-      { id: 'a16', display: 'かれー', reading: 'かれー', emoji: '🍛' },
-      { id: 'a17', display: 'どーなつ', reading: 'どーなつ', emoji: '🍩' },
-      { id: 'a18', display: 'はんばーぐ', reading: 'はんばーぐ', emoji: '🍔' },
+    targetKpm: 48,
+    baseCoins: 14,
+    steps: [
+      {
+        title: 'が行・ざ行',
+        goal: 'てんてん「゛」　G と Z',
+        keyBudget: 76,
+        words: [
+          ['かぎ', '🔑'], ['うさぎ', '🐰'], ['めがね', '👓'], ['ぞう', '🐘'], ['かぜ', '🌬️'],
+          ['みず', '💧'], ['ひつじ', '🐑'], ['くじら', '🐳'], ['いちご', '🍓'], ['たまご', '🥚'],
+          ['かぞく', '👪'], ['ねずみ', '🐭'], ['おにぎり', '🍙'], ['ごま', '🫘'],
+        ],
+      },
+      {
+        title: 'だ行・ば行',
+        goal: 'てんてん「゛」　D と B',
+        keyBudget: 80,
+        words: [
+          ['ぶた', '🐷'], ['かば', '🦛'], ['えび', '🦐'], ['ばなな', '🍌'], ['まど', '🪟'],
+          ['ぶどう', '🍇'], ['こども', '🧒'], ['ぼうし', '🧢'], ['へび', '🐍'], ['そば', '🍜'],
+          ['ゆび', '☝️'], ['とびばこ', '🤸'], ['どうぶつ', '🦁'], ['だるま', '🎎'],
+        ],
+      },
+      {
+        title: 'ぱ行',
+        goal: 'まる「゜」　P',
+        keyBudget: 82,
+        words: [
+          ['ぴあの', '🎹'], ['ぴざ', '🍕'], ['ぱずる', '🧩'], ['ぱすた', '🍝'], ['ぽすと', '📮'],
+          ['ぽてと', '🍟'], ['ぴかぴか', '✨'], ['ぱくぱく', '😋'], ['ぽかぽか', '☀️'],
+          ['ぺこぺこ', '🍽️'], ['ぷるぷる', '🍮'], ['ぺらぺら', '📄'],
+        ],
+      },
+      {
+        title: 'ん と ー',
+        goal: 'ん は N を 2かい　ー は みぎうえ',
+        newKeys: ['-'],
+        keyBudget: 88,
+        words: [
+          ['りんご', '🍎'], ['ぱんだ', '🐼'], ['みかん', '🍊'], ['ぺんぎん', '🐧'], ['けーき', '🍰'],
+          ['らーめん', '🍜'], ['かれー', '🍛'], ['めろん', '🍈'], ['きりん', '🦒'], ['どーなつ', '🍩'],
+          ['ぷりん', '🍮'], ['ぱん', '🍞'], ['すーぷ', '🍲'], ['でんわ', '☎️'], ['ぴーまん', '🫑'],
+        ],
+      },
+      {
+        title: 'おいしい みなとの ごちそう',
+        goal: 'たべもの ぜんぶ うてるかな',
+        keyBudget: 126,
+        words: [
+          ['はんばーぐ', '🍔'], ['とうもろこし', '🌽'], ['からあげ', '🍗'], ['おむらいす', '🍳'],
+          ['ちーず', '🧀'], ['えびふらい', '🍤'], ['めろんぱん', '🍈'], ['かれーらいす', '🍛'],
+          ['おこのみやき', '🥘'], ['そふとくりーむ', '🍦'], ['らーめん', '🍜'], ['ぶどう', '🍇'],
+          ['うどん', '🍲'],
+        ],
+      },
     ],
   },
   {
-    id: 'lv4-small-kana',
-    levelNumber: 6,
-    title: 'ちいさい っ・ゃ・ゅ・ょ',
-    subtitle: 'かっこいい ことばを うとう！',
-    description: '「っ」は つぎの アルファベットを 2かい！きょうりゅう や サッカーに ちょうせん！',
-    emoji: '🦖',
-    themeColor: '#8b5cf6',
-    accentColor: '#ede9fe',
+    areaId: 'lv4-small-kana',
     inputMode: 'romaji',
-    questionCount: 10,
-    targetSeconds: 70,
-    basePoints: 13,
-    badgeLabel: 'レベルアップ',
-    prompts: [
-      { id: 'k1', display: 'きって', reading: 'きって', emoji: '📮', hint: '「って」は T を 2かい（tte）！' },
-      { id: 'k2', display: 'かっぱ', reading: 'かっぱ', emoji: '🥒', hint: '「っぱ」は P を 2かい（ppa）！' },
-      { id: 'k3', display: 'らっぱ', reading: 'らっぱ', emoji: '🎺' },
-      { id: 'k4', display: 'さっかー', reading: 'さっかー', emoji: '⚽' },
-      { id: 'k5', display: 'ろけっと', reading: 'ろけっと', emoji: '🚀' },
-      { id: 'k6', display: 'ばすけっと', reading: 'ばすけっと', emoji: '🏀' },
-      { id: 'k7', display: 'きょうりゅう', reading: 'きょうりゅう', emoji: '🦖' },
-      { id: 'k8', display: 'にんじゃ', reading: 'にんじゃ', emoji: '🥷' },
-      { id: 'k9', display: 'じゅーす', reading: 'じゅーす', emoji: '🧃' },
-      { id: 'k10', display: 'ちょこれーと', reading: 'ちょこれーと', emoji: '🍫' },
-      { id: 'k11', display: 'しゃぼんだま', reading: 'しゃぼんだま', emoji: '🫧' },
-      { id: 'k12', display: 'きゃべつ', reading: 'きゃべつ', emoji: '🥬' },
-      { id: 'k13', display: 'しょうぼうしゃ', reading: 'しょうぼうしゃ', emoji: '🚒' },
-      { id: 'k14', display: 'りょこう', reading: 'りょこう', emoji: '✈️' },
-      { id: 'k15', display: 'きゅうきゅうしゃ', reading: 'きゅうきゅうしゃ', emoji: '🚑' },
-      { id: 'k16', display: 'ちゃわん', reading: 'ちゃわん', emoji: '🍚' },
+    targetKpm: 54,
+    baseCoins: 16,
+    steps: [
+      {
+        title: 'ちいさい っ',
+        goal: 'つぎの もじを 2かい おす',
+        keyBudget: 92,
+        words: [
+          ['きって', '📮'], ['らっぱ', '🎺'], ['かっぱ', '🥒'], ['せっけん', '🧼'], ['ばった', '🦗'],
+          ['さっかー', '⚽'], ['ろけっと', '🚀'], ['こっぷ', '🥛'], ['はっぱ', '🍃'], ['なっとう', '🍚'],
+          ['すりっぱ', '🥿'], ['ほっとけーき', '🥞'], ['ばっと', '🏏'],
+        ],
+      },
+      {
+        title: 'きゃ・しゃ の なかま',
+        goal: 'KY と SY（SH）',
+        keyBudget: 98,
+        words: [
+          ['きゃべつ', '🥬'], ['しゃしん', '📷'], ['でんしゃ', '🚃'], ['きゅうり', '🥒'], ['やきゅう', '⚾'],
+          ['しゅくだい', '📚'], ['いしゃ', '🩺'], ['じてんしゃ', '🚲'], ['としょかん', '🏛️'],
+          ['きょうしつ', '🏫'], ['しょうゆ', '🍶'], ['きょう', '📅'],
+        ],
+      },
+      {
+        title: 'ちゃ・りゃ の なかま',
+        goal: 'TY（CH）と RY・NY・HY',
+        keyBudget: 100,
+        words: [
+          ['ちゃわん', '🍚'], ['おちゃ', '🍵'], ['ちょうちょ', '🦋'], ['りょこう', '🧳'], ['りゅう', '🐉'],
+          ['ちゅうしゃ', '💉'], ['ひゃく', '💯'], ['ちょきん', '🐷'], ['りょうり', '🍳'],
+          ['こんにゃく', '🍢'], ['ひょう', '🐆'], ['にょろにょろ', '🐍'],
+        ],
+      },
+      {
+        title: 'ぎゃ・じゃ の なかま',
+        goal: 'GY と ZY（J）・BY・PY',
+        keyBudget: 104,
+        words: [
+          ['ぎゅうにゅう', '🥛'], ['にんじゃ', '🥷'], ['じゃがいも', '🥔'], ['じゅーす', '🧃'],
+          ['きんぎょ', '🐠'], ['ぎょうざ', '🥟'], ['びょういん', '🏥'], ['じょうろ', '🪴'],
+          ['じゃんけん', '✊'], ['はっぴょう', '🎤'], ['じゅうえん', '🪙'],
+        ],
+      },
+      {
+        title: 'きょうりゅう だいふんか',
+        goal: 'かっこいい ことばで しょうぶ',
+        keyBudget: 146,
+        words: [
+          ['きょうりゅう', '🦖'], ['しょうぼうしゃ', '🚒'], ['きゅうきゅうしゃ', '🚑'], ['ちょこれーと', '🍫'],
+          ['しゃぼんだま', '🫧'], ['ばすけっと', '🏀'], ['しゅりけん', '🥷'], ['びっくりばこ', '🎁'],
+          ['ろけっと はっしゃ', '🚀'], ['じゃんぐる', '🌴'], ['きゃんぷ', '⛺'], ['かっこいい', '😎'],
+          ['にんじゃ', '🥷'],
+        ],
+      },
     ],
   },
   {
-    id: 'lv5-otetsudai',
-    levelNumber: 7,
-    title: 'おてつだい ミッション',
-    subtitle: 'おうちの ありがとう・おてつだい',
-    description: 'おてつだいや あいさつの ことばを うって、たくさん ポイントを ためよう！',
-    emoji: '🧹',
-    themeColor: '#ec4899',
-    accentColor: '#fce7f3',
+    areaId: 'lv5-otetsudai',
     inputMode: 'romaji',
-    questionCount: 10,
-    targetSeconds: 80,
-    basePoints: 16,
-    badgeLabel: 'おてつだい',
-    prompts: [
-      { id: 'o1', display: 'ありがとう', reading: 'ありがとう', emoji: '💐' },
-      { id: 'o2', display: 'おはよう', reading: 'おはよう', emoji: '🌅' },
-      { id: 'o3', display: 'ただいま', reading: 'ただいま', emoji: '🏡' },
-      { id: 'o4', display: 'ごちそうさま', reading: 'ごちそうさま', emoji: '🍽️' },
-      { id: 'o5', display: 'かたづけ', reading: 'かたづけ', emoji: '🧸' },
-      { id: 'o6', display: 'ごみすて', reading: 'ごみすて', emoji: '🗑️' },
-      { id: 'o7', display: 'みずやり', reading: 'みずやり', emoji: '🪴' },
-      { id: 'o8', display: 'はみがき', reading: 'はみがき', emoji: '🪥' },
-      { id: 'o9', display: 'しゅくだい', reading: 'しゅくだい', emoji: '📚' },
-      { id: 'o10', display: 'おさらをあらう', reading: 'おさらをあらう', emoji: '🍽️' },
-      { id: 'o11', display: 'くつをならべる', reading: 'くつをならべる', emoji: '👟' },
-      { id: 'o12', display: 'おふろそうじ', reading: 'おふろそうじ', emoji: '🛁' },
-      { id: 'o13', display: 'せんたくたたみ', reading: 'せんたくたたみ', emoji: '👕' },
-      { id: 'o14', display: 'てーぶるふき', reading: 'てーぶるふき', emoji: '🧽' },
-      { id: 'o15', display: 'おかいもの', reading: 'おかいもの', emoji: '🛒' },
-      { id: 'o16', display: 'おてつだい', reading: 'おてつだい', emoji: '🌟' },
+    targetKpm: 60,
+    baseCoins: 18,
+    steps: [
+      {
+        title: 'あいさつ',
+        goal: 'まいにち つかう ことば',
+        keyBudget: 108,
+        words: [
+          ['おはよう', '🌅'], ['こんにちは', '🙋'], ['ありがとう', '💐'], ['ごめんね', '🙇'],
+          ['いただきます', '🍚'], ['ごちそうさま', '🍽️'], ['ただいま', '🏡'], ['おかえり', '🤗'],
+          ['おやすみ', '🌙'], ['いってきます', '🎒'], ['どうぞ', '🎁'], ['こんばんは', '🌆'],
+        ],
+      },
+      {
+        title: 'おそうじ',
+        goal: 'ぴかぴかに しよう',
+        keyBudget: 114,
+        words: [
+          ['ごみすて', '🗑️'], ['まどふき', '🪟'], ['かたづけ', '🧸'], ['ぞうきんがけ', '🧽'],
+          ['おふろ そうじ', '🛁'], ['ほうきで はく', '🧹'], ['くつを ならべる', '👟'],
+          ['つくえを ふく', '📝'], ['げんかん そうじ', '🚪'], ['おもちゃを しまう', '🪀'],
+        ],
+      },
+      {
+        title: 'だいどころ',
+        goal: 'おいしい ごはんの じゅんび',
+        keyBudget: 118,
+        words: [
+          ['おさらを あらう', '🍽️'], ['おこめを とぐ', '🍚'], ['おはしを ならべる', '🥢'],
+          ['おちゃを いれる', '🍵'], ['やさいを きる', '🥕'], ['しょっきを はこぶ', '🥣'],
+          ['てーぶるを ふく', '🧽'], ['おかいもの', '🛒'], ['ごはんの じゅんび', '🍛'],
+        ],
+      },
+      {
+        title: 'かぞくの ために',
+        goal: '「を」は W + O',
+        keyBudget: 122,
+        words: [
+          ['みずやり', '🪴'], ['かたたたき', '👵'], ['いぬの さんぽ', '🐕'], ['せんたくもの', '👕'],
+          ['しんぶんを とる', '📰'], ['ふくを たたむ', '👚'], ['おつかい', '🛍️'],
+          ['あかちゃんを あやす', '👶'], ['おふとんを しく', '🛏️'], ['にもつを もつ', '📦'],
+        ],
+      },
+      {
+        title: 'おてつだい めいじん',
+        goal: 'ちらかし ゴーストを やっつけろ',
+        keyBudget: 164,
+        words: [
+          ['みんなで おそうじ', '🧹'], ['ぴかぴかの おふろ', '🛁'], ['おかたづけ めいじん', '🏅'],
+          ['きれいに なったね', '✨'], ['おてつだいで にこにこ', '😊'], ['ありがとうって いわれたよ', '💐'],
+          ['あしたも がんばろう', '💪'], ['おこづかい ためたよ', '🪙'], ['ごみすて', '🗑️'],
+          ['ただいま', '🏡'],
+        ],
+      },
     ],
   },
   {
-    id: 'lv6-master',
-    levelNumber: 8,
-    title: 'マスター チャレンジ',
-    subtitle: 'ながい ぶんしょう に ちょうせん！',
-    description: 'ここまで きたら タイピングめいじん！ながい ぶんを すいすい うってみよう！',
-    emoji: '👑',
-    themeColor: '#ef4444',
-    accentColor: '#fee2e2',
+    areaId: 'lv6-master',
     inputMode: 'romaji',
-    questionCount: 8,
-    targetSeconds: 85,
-    basePoints: 22,
-    badgeLabel: 'めいじん',
-    prompts: [
-      { id: 'm1', display: 'しんかんせんにのろう', reading: 'しんかんせんにのろう', emoji: '🚅' },
-      { id: 'm2', display: 'あいすくりーむたべたい', reading: 'あいすくりーむたべたい', emoji: '🍨' },
-      { id: 'm3', display: 'あしたはいいおてんき', reading: 'あしたはいいおてんき', emoji: '🌤️' },
-      { id: 'm4', display: 'きょうもがんばったね', reading: 'きょうもがんばったね', emoji: '🏅' },
-      { id: 'm5', display: 'つりすごろくであそぼう', reading: 'つりすごろくであそぼう', emoji: '🎣' },
-      { id: 'm6', display: 'おてつだいでぽいんとげっと', reading: 'おてつだいでぽいんとげっと', emoji: '🪙' },
-      { id: 'm7', display: 'たいぴんぐますたーめざそう', reading: 'たいぴんぐますたーめざそう', emoji: '👑' },
-      { id: 'm8', display: 'おおきなさかながつれたよ', reading: 'おおきなさかながつれたよ', emoji: '🐟' },
-      { id: 'm9', display: 'みんなでたのしくあそぼう', reading: 'みんなでたのしくあそぼう', emoji: '🎈' },
-      { id: 'm10', display: 'まいにちれんしゅうすればじょうずになる', reading: 'まいにちれんしゅうすればじょうずになる', emoji: '✨' },
+    targetKpm: 68,
+    baseCoins: 22,
+    steps: [
+      {
+        title: 'みじかい ぶん',
+        goal: 'ひといきで うってみよう',
+        keyBudget: 128,
+        words: [
+          ['いぬが はしる', '🐕'], ['ほしが きれい', '✨'], ['そらが あおい', '🌤️'], ['ほんを よむ', '📖'],
+          ['ゆきが ふった', '⛄'], ['うみで あそぶ', '🏖️'], ['おなかが すいた', '🍙'],
+          ['あしたは はれ', '☀️'], ['かぜが ふいた', '🌬️'], ['ともだちと あそぶ', '🤝'],
+        ],
+      },
+      {
+        title: 'ことわざ',
+        goal: 'むかしの ひとの ちえ',
+        keyBudget: 146,
+        words: [
+          ['ねこに こばん', '🐱'], ['はなより だんご', '🍡'], ['いそがば まわれ', '🔄'],
+          ['ななころび やおき', '🎎'], ['さるも きから おちる', '🐵'], ['たなから ぼたもち', '🍡'],
+          ['いしの うえにも さんねん', '🪨'], ['わらう かどには ふく きたる', '😄'],
+          ['ちりも つもれば やまと なる', '⛰️'],
+        ],
+      },
+      {
+        title: 'はやくち ことば',
+        goal: 'ゆびが からまないかな',
+        keyBudget: 156,
+        words: [
+          ['なまむぎ なまごめ なまたまご', '🥚'], ['にわには にわ にわとりが いる', '🐔'],
+          ['すももも ももも もものうち', '🍑'], ['かえる ぴょこぴょこ', '🐸'],
+          ['ばすがす ばくはつ', '🚌'], ['あかまきがみ あおまきがみ', '📜'],
+          ['となりの きゃくは よく かき くう', '🟠'], ['とうきょう とっきょ', '🏢'],
+        ],
+      },
+      {
+        title: 'なが〜い ぶん',
+        goal: 'おなじ はやさで さいごまで',
+        keyBudget: 168,
+        words: [
+          ['しんかんせんに のって でかけよう', '🚅'], ['つりすごろくで にほんを まわろう', '🎣'],
+          ['まいにち れんしゅう すれば うまくなる', '📈'], ['おおきな さかなが つれたよ', '🐟'],
+          ['なつやすみに うみへ いきました', '🏖️'], ['よるの そらに ほしが たくさん', '🌌'],
+          ['あいすくりーむが たべたいな', '🍨'], ['みんなで たのしく あそぼう', '🎈'],
+        ],
+      },
+      {
+        title: 'まおうの しろ',
+        goal: 'さいごの たいけつ',
+        keyBudget: 220,
+        words: [
+          ['ひかりの まほうを くらえ', '🌟'], ['でんせつの つるぎよ ひかれ', '🗡️'],
+          ['みんなの ゆうきを ひとつに', '🤝'], ['まけないぞ まおう どらごん', '🐉'],
+          ['さいごの いちげきを うけてみろ', '💥'], ['へいわな せかいを とりもどす', '🌏'],
+          ['ぼくらの ぼうけんは つづく', '🧭'], ['ゆびよ はしれ', '🏃'], ['ゆうきを だそう', '🔥'],
+        ],
+      },
     ],
   },
 ];
 
-export function selectPromptsForStage(stage: LevelStage): TypingPrompt[] {
-  const pool = [...stage.prompts];
-
-  if (
-    stage.id === 'lv1-home' ||
-    stage.id === 'lv1-rows' ||
-    stage.id === 'lv1-vowels'
-  ) {
-    const fixedHead = pool.slice(0, 6);
-    const rest = shuffleArray(pool.slice(6));
-    return [...fixedHead, ...rest].slice(0, stage.questionCount);
+function toPrompts(stageId: string, mode: InputMode, words: Word[] | string): TypingPrompt[] {
+  if (typeof words === 'string') {
+    return words.split(' ').map((w, i) => ({
+      id: `${stageId}:${i}`,
+      display: w,
+      reading: w,
+      emoji: '',
+    }));
   }
-
-  return shuffleArray(pool).slice(0, stage.questionCount);
+  return words.map(([display, emoji], i) => ({
+    id: `${stageId}:${i}`,
+    display,
+    reading: mode === 'romaji' ? display.replace(/ /g, '') : display,
+    emoji,
+  }));
 }
 
-function shuffleArray<T>(items: T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+export const LEVEL_STAGES: LevelStage[] = CURRICULUM.flatMap((area, areaIndex) =>
+  area.steps.map((step, i): LevelStage => {
+    const id = `${area.areaId}-${i + 1}`;
+    const isBoss = i === area.steps.length - 1;
+    return {
+      id,
+      areaId: area.areaId,
+      levelNumber: areaIndex + 1,
+      step: i + 1,
+      isBoss,
+      title: step.title,
+      goal: step.goal,
+      inputMode: area.inputMode,
+      newKeys: step.newKeys ?? [],
+      targetKpm: area.targetKpm + i * 2,
+      keyBudget: step.keyBudget,
+      baseCoins: area.baseCoins + (isBoss ? 6 : 0),
+      prompts: toPrompts(id, area.inputMode, step.words),
+    };
+  })
+);
+
+const STAGE_BY_ID = new Map(LEVEL_STAGES.map((s) => [s.id, s]));
+
+/** ステージを引く。旧版の ID（エリア名だけ）は、そのエリアの 1 番目に読みかえる */
+export function getStageById(id: string | null | undefined): LevelStage | null {
+  if (!id) return null;
+  return STAGE_BY_ID.get(id) ?? STAGE_BY_ID.get(`${id}-1`) ?? null;
 }
+
+export function getStagesOfArea(areaId: string): LevelStage[] {
+  return LEVEL_STAGES.filter((s) => s.areaId === areaId);
+}
+
+export function getNextStage(stageId: string): LevelStage | null {
+  const i = LEVEL_STAGES.findIndex((s) => s.id === stageId);
+  return i >= 0 ? (LEVEL_STAGES[i + 1] ?? null) : null;
+}
+
+/** とっくん用：ローマ字で打つ ことばの たからばこ（重複なし） */
+export const WORD_BANK: Array<TypingPrompt & { stageIndex: number }> = (() => {
+  const seen = new Set<string>();
+  const out: Array<TypingPrompt & { stageIndex: number }> = [];
+  LEVEL_STAGES.forEach((stage, stageIndex) => {
+    if (stage.inputMode !== 'romaji') return;
+    for (const p of stage.prompts) {
+      if (seen.has(p.reading)) continue;
+      seen.add(p.reading);
+      out.push({ ...p, stageIndex });
+    }
+  });
+  return out;
+})();

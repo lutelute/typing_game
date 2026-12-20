@@ -10,11 +10,21 @@ export type CompanionSkillType =
   | 'point-up'
   | 'legend-aura';
 
+/** てきの とくちょう。どれも「どう打つと よいか」に つながっている */
+export type MonsterTrait = 'normal' | 'armor' | 'quick' | 'hider';
+
+export const TRAIT_INFO: Record<MonsterTrait, { label: string; tip: string }> = {
+  normal: { label: '', tip: '' },
+  armor: { label: 'かたい', tip: 'ミスなしで うつと よろいが われる！' },
+  quick: { label: 'すばやい', tip: 'すぐ こうげきしてくる。いそげ！' },
+  hider: { label: 'かくれんぼ', tip: 'ローマ字を かくす。おもいだして！' },
+};
+
 export interface MonsterDef {
   id: string;
   name: string;
-  emoji: string;
   artId: CharacterArtId;
+  trait: MonsterTrait;
   isBoss?: boolean;
   quote: string;
 }
@@ -23,7 +33,6 @@ export interface CompanionDef {
   id: string;
   stageId: string;
   name: string;
-  emoji: string;
   artId: CharacterArtId;
   title: string;
   cheerQuote: string;
@@ -33,39 +42,46 @@ export interface CompanionDef {
   skillDesc: string;
 }
 
+export type SceneryId =
+  | 'village'
+  | 'hill'
+  | 'meadow'
+  | 'forest'
+  | 'harbor'
+  | 'volcano'
+  | 'shrine'
+  | 'castle';
+
 export interface AdventureAreaMeta {
-  stageId: string;
+  areaId: string;
   areaName: string;
-  terrainEmoji: string;
-  skyGradient: string;
-  groundColor: string;
-  mapX: number;
-  mapY: number;
+  /** このエリアで できるように なること */
+  lesson: string;
+  scenery: SceneryId;
+  /** エリアの しるしの色 */
+  color: string;
   minions: MonsterDef[];
   boss: MonsterDef;
   companion: CompanionDef;
-  treasureName: string;
-  treasureEmoji: string;
 }
 
-export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
-  'lv1-home': {
-    stageId: 'lv1-home',
+export const ADVENTURE_AREAS: AdventureAreaMeta[] = [
+  {
+    areaId: 'lv1-home',
     areaName: 'はじまりの むら',
-    terrainEmoji: '🏡',
-    skyGradient: 'linear-gradient(180deg, #dff4ff 0%, #f0fdf4 100%)',
-    groundColor: '#86efac',
-    mapX: 13,
-    mapY: 77,
+    lesson: 'ゆびの おうち',
+    scenery: 'village',
+    color: '#f2913d',
     minions: [
-      { id: 'm1-1', name: 'ぷにスライム', emoji: '🟢', artId: 'slime', quote: 'まずは F と J だよ！' },
-      { id: 'm1-2', name: 'ころころどんぐり', emoji: '🌰', artId: 'acorn', quote: 'まんなかの だん を おぼえよう！' },
+      { id: 'm1-1', name: 'ぷにスライム', artId: 'slime', trait: 'normal', quote: 'まずは F と J だよ！' },
+      { id: 'm1-2', name: 'ころころどんぐり', artId: 'acorn', trait: 'normal', quote: 'まんなかの だん を おぼえよう！' },
+      { id: 'm1-3', name: 'ねむねむキノコ', artId: 'mushroom', trait: 'normal', quote: 'ゆっくりで いいよ〜' },
     ],
     boss: {
       id: 'b1',
       name: 'キングぷにスラ',
-      emoji: '👑',
       artId: 'slime-king',
+      trait: 'normal',
       isBoss: true,
       quote: 'ゆびの おうち を マスターせよ！',
     },
@@ -73,35 +89,31 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       id: 'comp-slime',
       stageId: 'lv1-home',
       name: 'ぷにまる',
-      emoji: '🟢',
       artId: 'slime',
       title: 'むら一番の げんきスライム',
-      cheerQuote: 'ぽよん！ミスしても 1かい まもるよ！',
+      cheerQuote: 'ぽよん！ミスしても まもるよ！',
       color: '#22c55e',
       skillType: 'combo-guard',
       skillName: 'コンボまもり',
-      skillDesc: '1バトルに 2かい、ミスしても コンボが とぎれない！',
+      skillDesc: '1バトルに 2かい、ミスしても コンボが とぎれない',
     },
-    treasureName: 'はじまりの たからばこ',
-    treasureEmoji: '🎁',
   },
-  'lv1-rows': {
-    stageId: 'lv1-rows',
+  {
+    areaId: 'lv1-rows',
     areaName: 'ジャンプの おか',
-    terrainEmoji: '🦘',
-    skyGradient: 'linear-gradient(180deg, #d8f8f3 0%, #ecfeff 100%)',
-    groundColor: '#5eead4',
-    mapX: 21,
-    mapY: 48,
+    lesson: 'うえ・したの だん',
+    scenery: 'hill',
+    color: '#1fa89a',
     minions: [
-      { id: 'm1r-1', name: 'どんぐりリス', emoji: '🐿️', artId: 'squirrel', quote: 'うえ と した へ ぴょん！' },
-      { id: 'm1r-2', name: 'はなびらちょう', emoji: '🦋', artId: 'butterfly', quote: 'ホーム に もどろう！' },
+      { id: 'm1r-1', name: 'どんぐりリス', artId: 'squirrel', trait: 'quick', quote: 'うえ と した へ ぴょん！' },
+      { id: 'm1r-2', name: 'はなびらちょう', artId: 'butterfly', trait: 'normal', quote: 'ホーム に もどろう！' },
+      { id: 'm1r-3', name: 'けろけろガエル', artId: 'frog', trait: 'normal', quote: 'ジャンプなら まけないぞ！' },
     ],
     boss: {
       id: 'b1r',
       name: 'ダッシュ キツネ',
-      emoji: '🦊',
       artId: 'fox',
+      trait: 'normal',
       isBoss: true,
       quote: 'ゆびジャンプ で ついてこられるかな？',
     },
@@ -109,35 +121,31 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       id: 'comp-fox',
       stageId: 'lv1-rows',
       name: 'こんた',
-      emoji: '🦊',
       artId: 'fox',
       title: 'かぜのように すばやいキツネ',
-      cheerQuote: 'コン！フィーバー に すぐ 入れるよ！',
+      cheerQuote: 'コン！ひっさつ すぐ たまるよ！',
       color: '#14b8a6',
       skillType: 'fever-fast',
-      skillName: 'フィーバーかそく',
-      skillDesc: '8コンボで フィーバータイムに とつにゅう！',
+      skillName: 'ひっさつ かそく',
+      skillDesc: 'ひっさつゲージが 1.5ばいの はやさで たまる',
     },
-    treasureName: 'ジャンプの たからばこ',
-    treasureEmoji: '🎁',
   },
-  'lv1-vowels': {
-    stageId: 'lv1-vowels',
+  {
+    areaId: 'lv1-vowels',
     areaName: 'にじいろ そうげん',
-    terrainEmoji: '🌈',
-    skyGradient: 'linear-gradient(180deg, #e0f2fe 0%, #fefce8 100%)',
-    groundColor: '#a3e635',
-    mapX: 30,
-    mapY: 23,
+    lesson: 'あいうえお・かきくけこ',
+    scenery: 'meadow',
+    color: '#d99a06',
     minions: [
-      { id: 'm2-1', name: 'はなびらちょう', emoji: '🦋', artId: 'butterfly', quote: 'A I U E O で おどろう！' },
-      { id: 'm2-2', name: 'もこもこヒツジ', emoji: '🐑', artId: 'sheep', quote: 'ふわ〜 じょうずだね！' },
+      { id: 'm2-1', name: 'ひらひらチョウ', artId: 'butterfly', trait: 'normal', quote: 'A I U E O で おどろう！' },
+      { id: 'm2-2', name: 'もこもこヒツジ', artId: 'sheep', trait: 'armor', quote: 'もこもこの けは かたいよ〜' },
+      { id: 'm2-3', name: 'のんびりカタツムリ', artId: 'snail', trait: 'normal', quote: 'ゆっくり すすめば いいのさ' },
     ],
     boss: {
       id: 'b2',
       name: 'ジャンボ ウサゴン',
-      emoji: '🐰',
       artId: 'rabbit',
+      trait: 'normal',
       isBoss: true,
       quote: 'あいうえお の ちからを みせろ！',
     },
@@ -145,35 +153,31 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       id: 'comp-rabbit',
       stageId: 'lv1-vowels',
       name: 'ぴょんた',
-      emoji: '🐰',
       artId: 'rabbit',
       title: 'にじいろ草原の ウサギ',
-      cheerQuote: 'ぴょんぴょん！カウンター ばつぐん！',
+      cheerQuote: 'ぴょんぴょん！ふせぐのは まかせて！',
       color: '#f59e0b',
       skillType: 'counter-boost',
-      skillName: 'カウンター強化',
-      skillDesc: 'カウンターブレイク の ダメージ＆スコア 大アップ！',
+      skillName: 'カウンター きょうか',
+      skillDesc: 'カウンターの ダメージが 2ばい、こうげきが すこし おそくなる',
     },
-    treasureName: 'にじいろ コインばこ',
-    treasureEmoji: '💎',
   },
-  'lv2-short-words': {
-    stageId: 'lv2-short-words',
+  {
+    areaId: 'lv2-short-words',
     areaName: 'どうぶつの もり',
-    terrainEmoji: '🌲',
-    skyGradient: 'linear-gradient(180deg, #dcfce7 0%, #fef9c3 100%)',
-    groundColor: '#4ade80',
-    mapX: 45,
-    mapY: 31,
+    lesson: 'さ〜わ行の ことば',
+    scenery: 'forest',
+    color: '#2f9e58',
     minions: [
-      { id: 'm3-1', name: 'いたずらキツネ', emoji: '🦊', artId: 'fox', quote: 'みじかい ことば わかるかな？' },
-      { id: 'm3-2', name: 'どんぐりリス', emoji: '🐿️', artId: 'squirrel', quote: 'カリカリ はやいね！' },
+      { id: 'm3-1', name: 'いたずらキツネ', artId: 'fox', trait: 'quick', quote: 'みじかい ことば わかるかな？' },
+      { id: 'm3-2', name: 'きのぼりリス', artId: 'squirrel', trait: 'normal', quote: 'カリカリ はやいね！' },
+      { id: 'm3-3', name: 'よふかしフクロウ', artId: 'owl', trait: 'hider', quote: 'ローマ字 かくしちゃうぞ ホー' },
     ],
     boss: {
       id: 'b3',
       name: 'もりぐま たいしょう',
-      emoji: '🐻',
       artId: 'bear',
+      trait: 'normal',
       isBoss: true,
       quote: 'がおー！ことばの ちからで しょうぶだ！',
     },
@@ -181,35 +185,31 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       id: 'comp-bear',
       stageId: 'lv2-short-words',
       name: 'くまたん',
-      emoji: '🐻',
       artId: 'bear',
-      title: 'もりのおだやか たいしょう',
-      cheerQuote: 'がお〜！こうげきパワー アップだぞ！',
+      title: 'もりの おだやか たいしょう',
+      cheerQuote: 'がお〜！パワー アップだぞ！',
       color: '#10b981',
       skillType: 'power-up',
       skillName: 'パワーアタック',
-      skillDesc: 'ぜんぶの こうげきダメージ +25% アップ！',
+      skillDesc: 'ぜんぶの こうげき +20%',
     },
-    treasureName: 'もりの ぎんかばこ',
-    treasureEmoji: '🪙',
   },
-  'lv3-animals-food': {
-    stageId: 'lv3-animals-food',
+  {
+    areaId: 'lv3-animals-food',
     areaName: 'おいしい みなと',
-    terrainEmoji: '🌊',
-    skyGradient: 'linear-gradient(180deg, #cdeeff 0%, #ecfeff 100%)',
-    groundColor: '#38bdf8',
-    mapX: 56,
-    mapY: 54,
+    lesson: 'てんてん・まる・ん・ー',
+    scenery: 'harbor',
+    color: '#1b8fd0',
     minions: [
-      { id: 'm4-1', name: 'チョキチョキガニ', emoji: '🦀', artId: 'crab', quote: 'てんてん「゛」も つかうよ！' },
-      { id: 'm4-2', name: 'ぷかぷかフグ', emoji: '🐡', artId: 'puffer', quote: 'のばす「ー」に きをつけて！' },
+      { id: 'm4-1', name: 'チョキチョキガニ', artId: 'crab', trait: 'armor', quote: 'この こうら、われるかな？' },
+      { id: 'm4-2', name: 'ぷかぷかフグ', artId: 'puffer', trait: 'normal', quote: 'のばす「ー」に きをつけて！' },
+      { id: 'm4-3', name: 'ふわふわクラゲ', artId: 'jellyfish', trait: 'hider', quote: 'もじが ゆらゆら みえないよ〜' },
     ],
     boss: {
       id: 'b4',
       name: 'ハラペコ クラーケン',
-      emoji: '🐙',
       artId: 'kraken',
+      trait: 'normal',
       isBoss: true,
       quote: 'おいしい たべもの ぜんぶ うってみろ〜！',
     },
@@ -217,35 +217,31 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       id: 'comp-dolphin',
       stageId: 'lv3-animals-food',
       name: 'るるイルカ',
-      emoji: '🐬',
       artId: 'dolphin',
       title: 'うみの スピードスター',
-      cheerQuote: 'きゅい〜ん！フィーバー ながもちするよ！',
+      cheerQuote: 'きゅい〜ん！ひっさつ つよくなるよ！',
       color: '#0ea5e9',
       skillType: 'fever-extend',
-      skillName: 'フィーバー延長',
-      skillDesc: 'フィーバータイムが +4びょう ながくなる！',
+      skillName: 'ひっさつ きょうか',
+      skillDesc: 'ひっさつわざの ダメージ +50%',
     },
-    treasureName: 'うみの ひほうばこ',
-    treasureEmoji: '🐚',
   },
-  'lv4-small-kana': {
-    stageId: 'lv4-small-kana',
+  {
+    areaId: 'lv4-small-kana',
     areaName: 'きょうりゅう かざん',
-    terrainEmoji: '🌋',
-    skyGradient: 'linear-gradient(180deg, #ede9fe 0%, #ffedd5 100%)',
-    groundColor: '#fb923c',
-    mapX: 45,
-    mapY: 80,
+    lesson: 'っ・ゃ・ゅ・ょ',
+    scenery: 'volcano',
+    color: '#d9542b',
     minions: [
-      { id: 'm5-1', name: 'ちびトリケラ', emoji: '🦕', artId: 'tricera', quote: 'ちいさい「っ」は 2かいおし！' },
-      { id: 'm5-2', name: 'メラメラほのお', emoji: '🔥', artId: 'flame', quote: '「きゃ・しゃ・ちゃ」いけるかな？' },
+      { id: 'm5-1', name: 'ちびトリケラ', artId: 'tricera', trait: 'armor', quote: 'ちいさい「っ」は 2かいおし！' },
+      { id: 'm5-2', name: 'メラメラほのお', artId: 'flame', trait: 'quick', quote: 'もたもたしてると もえちゃうぞ！' },
+      { id: 'm5-3', name: 'ゴロゴロいわん', artId: 'golem', trait: 'normal', quote: 'ゴロゴロ…　おもいぞ' },
     ],
     boss: {
       id: 'b5',
       name: 'マグマ ティラノ',
-      emoji: '🦖',
       artId: 'dino',
+      trait: 'normal',
       isBoss: true,
       quote: 'グォォォ！かっこいい ことばで かかってこい！',
     },
@@ -253,35 +249,31 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       id: 'comp-dino',
       stageId: 'lv4-small-kana',
       name: 'ちびティラノ',
-      emoji: '🦖',
       artId: 'dino',
       title: 'かざんの つよつよきょうりゅう',
       cheerQuote: 'ガオッ！かいしんの いちげき だそう！',
       color: '#8b5cf6',
       skillType: 'crit-boost',
-      skillName: 'かいしん強化',
-      skillDesc: 'ノーミス撃破の かいしんダメージ 超アップ！',
+      skillName: 'かいしん きょうか',
+      skillDesc: 'ミスなしで うちきった ときの ダメージ 2ばい',
     },
-    treasureName: 'かざんの ダイヤばこ',
-    treasureEmoji: '🌋',
   },
-  'lv5-otetsudai': {
-    stageId: 'lv5-otetsudai',
+  {
+    areaId: 'lv5-otetsudai',
     areaName: 'おてつだい しんでん',
-    terrainEmoji: '✨',
-    skyGradient: 'linear-gradient(180deg, #fce7f3 0%, #eef2ff 100%)',
-    groundColor: '#f472b6',
-    mapX: 73,
-    mapY: 70,
+    lesson: 'まいにちの ことば',
+    scenery: 'shrine',
+    color: '#d9488f',
     minions: [
-      { id: 'm6-1', name: 'ほこりオバケ', emoji: '☁️', artId: 'dust', quote: 'おてつだいパワーで ふきとばせ！' },
-      { id: 'm6-2', name: 'ちらかしコゾウ', emoji: '👾', artId: 'imp', quote: 'かたづけ できるかな〜？' },
+      { id: 'm6-1', name: 'ほこりオバケ', artId: 'dust', trait: 'hider', quote: 'ほこりで もじが みえないよ〜' },
+      { id: 'm6-2', name: 'ちらかしコゾウ', artId: 'imp', trait: 'quick', quote: 'かたづけ できるかな〜？' },
+      { id: 'm6-3', name: 'ガタゴトごみばこ', artId: 'trashcan', trait: 'armor', quote: 'フタは かたいぞ！' },
     ],
     boss: {
       id: 'b6',
       name: 'ちらかし ゴースト',
-      emoji: '👻',
       artId: 'ghost',
+      trait: 'normal',
       isBoss: true,
       quote: 'おてつだいの じゅもんで ピカピカにしてみろ〜！',
     },
@@ -289,35 +281,31 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       id: 'comp-star',
       stageId: 'lv5-otetsudai',
       name: 'きらりん',
-      emoji: '🌟',
       artId: 'star',
       title: 'おてつだい しんでんの精霊',
-      cheerQuote: 'キラキラ〜！ポイント たくさん ゲットだよ！',
+      cheerQuote: 'キラキラ〜！コイン たくさん ゲットだよ！',
       color: '#ec4899',
       skillType: 'point-up',
-      skillName: 'ポイントボーナス',
-      skillDesc: 'クリア時の おてつだいポイントが +25% アップ！',
+      skillName: 'コイン ボーナス',
+      skillDesc: 'クリアで もらえる コイン +25%',
     },
-    treasureName: 'おてつだい きんかばこ',
-    treasureEmoji: '🏆',
   },
-  'lv6-master': {
-    stageId: 'lv6-master',
+  {
+    areaId: 'lv6-master',
     areaName: 'だいおうの しろ',
-    terrainEmoji: '🏰',
-    skyGradient: 'linear-gradient(180deg, #ffe4e6 0%, #fef3c7 100%)',
-    groundColor: '#f87171',
-    mapX: 84,
-    mapY: 29,
+    lesson: 'ぶんしょう',
+    scenery: 'castle',
+    color: '#6a4bd1',
     minions: [
-      { id: 'm7-1', name: 'しろの ばんにん', emoji: '🤖', artId: 'knight', quote: 'ながい ぶんしょう に ちょうせんだ！' },
-      { id: 'm7-2', name: 'いかずちナイト', emoji: '⚡', artId: 'spark', quote: 'ここまで きたとは やるな！' },
+      { id: 'm7-1', name: 'しろの ばんにん', artId: 'knight', trait: 'armor', quote: 'ながい ぶんしょう に ちょうせんだ！' },
+      { id: 'm7-2', name: 'いかずちナイト', artId: 'spark', trait: 'quick', quote: 'ここまで きたとは やるな！' },
+      { id: 'm7-3', name: 'やみよの コウモリ', artId: 'bat', trait: 'hider', quote: 'くらやみで よめるかな？' },
     ],
     boss: {
       id: 'b7',
       name: 'まおうドラゴン',
-      emoji: '🐉',
       artId: 'dragon',
+      trait: 'normal',
       isBoss: true,
       quote: 'よくぞ きた ゆうしゃよ！さいごの たいけつだ！！',
     },
@@ -325,26 +313,25 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       id: 'comp-dragon',
       stageId: 'lv6-master',
       name: 'チビドラ王',
-      emoji: '🐉',
       artId: 'dragon',
       title: 'でんせつの 黄金ドラゴン',
       cheerQuote: 'きみこそ でんせつの タイピングゆうしゃだ！',
       color: '#ef4444',
       skillType: 'legend-aura',
       skillName: 'でんせつオーラ',
-      skillDesc: 'コンボまもり＋ダメージUP＋ポイント+20% の最強わざ！',
+      skillDesc: 'コンボまもり 1かい＋こうげき +15%＋コイン +15%',
     },
-    treasureName: 'でんせつの おうかんばこ',
-    treasureEmoji: '👑',
   },
-};
+];
 
-export const ALL_COMPANIONS: CompanionDef[] = Object.values(ADVENTURE_AREAS).map(
-  (area) => area.companion
+export const ALL_COMPANIONS: CompanionDef[] = ADVENTURE_AREAS.map((a) => a.companion);
+
+export const ALL_MONSTERS: Array<MonsterDef & { areaId: string }> = ADVENTURE_AREAS.flatMap((a) =>
+  [...a.minions, a.boss].map((m) => ({ ...m, areaId: a.areaId }))
 );
 
-export function getAreaMeta(stageId: string): AdventureAreaMeta {
-  return ADVENTURE_AREAS[stageId] ?? ADVENTURE_AREAS['lv1-home'];
+export function getAreaMeta(areaId: string): AdventureAreaMeta {
+  return ADVENTURE_AREAS.find((a) => a.areaId === areaId) ?? ADVENTURE_AREAS[0];
 }
 
 export function getCompanionById(id?: string): CompanionDef | null {
@@ -352,27 +339,19 @@ export function getCompanionById(id?: string): CompanionDef | null {
   return ALL_COMPANIONS.find((c) => c.id === id) ?? null;
 }
 
-export function getEncounterForQuestion(
-  stageId: string,
-  questionIndex: number,
-  totalQuestions: number
-): { monster: MonsterDef; isBossPhase: boolean; waveNumber: number; totalWaves: number } {
-  const area = getAreaMeta(stageId);
-  const bossStartIndex = Math.max(1, totalQuestions - 2);
-  if (questionIndex >= bossStartIndex) {
-    return {
-      monster: area.boss,
-      isBossPhase: true,
-      waveNumber: 3,
-      totalWaves: 3,
-    };
-  }
-  const half = Math.ceil(bossStartIndex / 2);
-  const minionIdx = questionIndex < half ? 0 : 1;
-  return {
-    monster: area.minions[minionIdx % area.minions.length],
-    isBossPhase: false,
-    waveNumber: minionIdx + 1,
-    totalWaves: 3,
-  };
+/** なつき度：いっしょに たたかった回数 → レベル 1..5 */
+const BOND_STEPS = [0, 3, 8, 16, 30];
+
+export function bondLevel(battles: number): number {
+  let lv = 1;
+  BOND_STEPS.forEach((need, i) => {
+    if (battles >= need) lv = i + 1;
+  });
+  return lv;
+}
+
+/** つぎの なつき度まで あと何回か（最大なら null） */
+export function bondToNext(battles: number): number | null {
+  const next = BOND_STEPS.find((need) => need > battles);
+  return next === undefined ? null : next - battles;
 }

@@ -1,250 +1,204 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ArrowRight,
-  Coins,
-  Flame,
-  Map as MapIcon,
-  RotateCcw,
-  Star,
-  Target,
-  Timer,
-} from 'lucide-react';
-import type { LevelStage, SessionResult } from '../types/game';
-import type { BadgeDefinition } from '../services/storage';
-import { getAreaMeta, type CompanionDef } from '../data/adventure';
-import { CharacterArt, TreasureChestArt } from './GameArt';
-import { ConfettiOverlay } from './ConfettiOverlay';
+import { Dumbbell, Map as MapIcon, RotateCcw } from 'lucide-react';
+import type { LevelStage, SessionResult, TrainingResult } from '../types/game';
+import type { ProgressOutcome } from '../services/progress';
+import { ALL_MONSTERS, bondLevel, getCompanionById } from '../data/adventure';
+import { FINGER_META, getKeyDefinition } from '../data/keyboard';
+import { GROWTH_NAMES } from '../engine/keyStats';
+import { troubleKeys } from '../engine/trainer';
 import { soundEngine } from '../engine/sound';
+import { Flower } from './Garden';
+import { CharacterArt, TreasureChestArt } from './GameArt';
+import { Button, Coin, Confetti, KeyCapLabel, Medal } from './ui';
 
-interface ResultScreenProps {
+const Grown: React.FC<{ outcome: ProgressOutcome }> = ({ outcome }) => {
+  if (outcome.grown.length === 0) return null;
+  return (
+    <section className="grown">
+      <h3>そだった はな</h3>
+      <ul>
+        {outcome.grown.slice(0, 8).map((g) => {
+          const def = getKeyDefinition(g.key);
+          return (
+            <li key={g.key}>
+              <svg viewBox="-34 -70 68 76" aria-hidden="true">
+                <Flower level={g.to} color={def ? FINGER_META[def.finger].color : '#ff8fb3'} />
+              </svg>
+              <b>{def?.label ?? g.key}</b>
+              <span>{GROWTH_NAMES[g.to]}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
+
+const Rewards: React.FC<{ outcome: ProgressOutcome; partnerId?: string }> = ({ outcome, partnerId }) => {
+  const partner = getCompanionById(partnerId);
+  const items: Array<{ key: string; art?: React.ReactNode; title: string; text: string }> = [];
+  if (outcome.companion) {
+    items.push({
+      key: 'companion',
+      art: <CharacterArt artId={outcome.companion.artId} size={72} />,
+      title: `${outcome.companion.name}が なかまに なった！`,
+      text: outcome.companion.skillDesc,
+    });
+  }
+  if (outcome.weapon) {
+    items.push({ key: 'weapon', title: `${outcome.weapon.name}を てにいれた！`, text: 'なかまの ページで もちかえられるよ' });
+  }
+  if (outcome.bondUp && partner) {
+    items.push({
+      key: 'bond',
+      art: <CharacterArt artId={partner.artId} size={56} />,
+      title: `${partner.name}と もっと なかよし！`,
+      text: `なかよし レベル ${bondLevel(outcome.bondUp)}。わざが つよくなった`,
+    });
+  }
+  if (outcome.discovered.length > 0) {
+    const names = outcome.discovered.map((id) => ALL_MONSTERS.find((m) => m.id === id)?.name).filter(Boolean);
+    items.push({ key: 'zukan', title: 'ずかんに のった！', text: names.join('、') });
+  }
+  if (outcome.dailyCompleted) {
+    items.push({ key: 'daily', title: 'きょうの 3つ ぜんぶ できた！', text: 'ごほうび コイン +15' });
+  }
+  outcome.badges.forEach((b) => items.push({ key: b.id, title: `バッジ「${b.title}」`, text: b.description }));
+  if (items.length === 0) return null;
+  return (
+    <ul className="rewards">
+      {items.map((it) => (
+        <li key={it.key}>
+          {it.art}
+          <div><b>{it.title}</b><span>{it.text}</span></div>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+/** コインが かぞえあがる */
+const CoinCount: React.FC<{ coins: number }> = ({ coins }) => {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (coins <= 0) return;
+    soundEngine.playTreasureOpen();
+    const t0 = performance.now();
+    let raf = 0;
+    const loop = (now: number) => {
+      const p = Math.min(1, (now - t0) / 800);
+      setN(Math.round(coins * p));
+      if (p < 1) raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [coins]);
+  return <div className="coin-count"><Coin size={40} /><b>+{n}</b></div>;
+};
+
+const Trouble: React.FC<{ keys: string[]; onTrain: (keys: string[]) => void }> = ({ keys, onTrain }) => {
+  if (keys.length === 0) return null;
+  return (
+    <section className="trouble">
+      <p>まよった キー <span className="key-list">{keys.map((k) => <KeyCapLabel key={k} k={k} />)}</span></p>
+      <Button tone="berry" size="s" onClick={() => onTrain(keys)}><Dumbbell size={20} /> ちょっと れんしゅう</Button>
+    </section>
+  );
+};
+
+interface StageResultProps {
+  stage: LevelStage;
   result: SessionResult;
+  outcome: ProgressOutcome;
+  partnerId?: string;
   nextStage: LevelStage | null;
-  newlyUnlockedBadges: BadgeDefinition[];
-  newlyUnlockedCompanion: CompanionDef | null;
+  onNext: () => void;
   onRetry: () => void;
-  onPlayNext: () => void;
-  onGoHome: () => void;
+  onMap: () => void;
+  onTrain: (keys: string[]) => void;
 }
 
-export const ResultScreen: React.FC<ResultScreenProps> = ({
-  result,
-  nextStage,
-  newlyUnlockedBadges,
-  newlyUnlockedCompanion,
-  onRetry,
-  onPlayNext,
-  onGoHome,
-}) => {
-  const [treasureOpened, setTreasureOpened] = useState(false);
-  const area = getAreaMeta(result.stageId);
-
-  const openTreasure = () => {
-    if (treasureOpened) return;
-    soundEngine.unlock();
-    soundEngine.playTreasureOpen();
-    setTreasureOpened(true);
-  };
-
-  useEffect(() => {
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat) return;
-      if (e.key === 'Enter' || e.key === ' ' || e.code === 'Space') {
-        e.preventDefault();
-        if (!treasureOpened) {
-          soundEngine.unlock();
-          soundEngine.playTreasureOpen();
-          setTreasureOpened(true);
-        } else if (nextStage) {
-          onPlayNext();
-        } else {
-          onRetry();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, { capture: true });
-    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
-  }, [treasureOpened, nextStage, onPlayNext, onRetry]);
-
-  const headline =
-    result.stars === 3
-      ? 'パーフェクト クリア！'
-      : result.stars === 2
-        ? 'ボスを たおした！'
-        : 'エリア クリア！';
-
+export const StageResult: React.FC<StageResultProps> = ({ stage, result, outcome, partnerId, nextStage, onNext, onRetry, onMap, onTrain }) => {
+  const faster = outcome.previousKpm > 0 ? result.kpm - outcome.previousKpm : 0;
   return (
-    <div className="result-screen">
-      <ConfettiOverlay active={treasureOpened} intensity="celebration" />
-
+    <div className="result">
+      <Confetti />
       <div className="result-card">
-        <div className="result-stage-tag">
-          Lv.{result.levelNumber} {area.areaName}
-          {result.isNewBest && <span className="new-best-pill">NEW BEST</span>}
-        </div>
-
-        <h1 className="result-headline">{headline}</h1>
-
-        {!treasureOpened ? (
-          <div className="treasure-stage">
-            <p className="treasure-lead">
-              {area.boss.name} が たからばこを おとしたよ！
-            </p>
-            <button
-              type="button"
-              className="treasure-chest-btn"
-              onClick={openTreasure}
-            >
-              <TreasureChestArt opened={false} size={118} />
-              <span className="treasure-chest-label">
-                タップして {area.treasureName} を あける！
-              </span>
-            </button>
+        <header>
+          <span>{stage.levelNumber}-{stage.step} {stage.title}</span>
+          <h1>{stage.isBoss ? 'ボスを たおした！' : 'ステージ クリア！'}</h1>
+        </header>
+        <div className="result-top">
+          <ul className="result-medals">
+            <li><Medal kind="clear" on size={64} /><b>クリア</b><span>ミス {result.missKeys}</span></li>
+            <li><Medal kind="accuracy" on={result.medals.accuracy} size={64} /><b>せいかく {result.accuracy}%</b><span>めやす 90%</span></li>
+            <li>
+              <Medal kind="speed" on={result.medals.speed} size={64} />
+              <b>はやさ {result.kpm}</b>
+              <span>{faster > 0 ? `まえより ${faster} はやい！` : `めやす ${stage.targetKpm}`}</span>
+            </li>
+          </ul>
+          <div className="result-chest">
+            <TreasureChestArt opened size={120} />
+            <CoinCount coins={outcome.coins} />
           </div>
-        ) : (
-          <>
-            <div className="result-top-visual">
-              <TreasureChestArt opened size={86} />
-              <div className="result-stars" aria-label={`ほし ${result.stars}こ`}>
-                {[1, 2, 3].map((n) => (
-                  <div
-                    key={n}
-                    className={`result-star-wrap ${n <= result.stars ? 'is-earned' : ''}`}
-                    style={{ animationDelay: `${n * 0.14}s` }}
-                  >
-                    <Star size={46} className="result-star-svg" />
-                  </div>
-                ))}
-              </div>
-            </div>
+        </div>
+        <div className="result-more">
+          <Rewards outcome={outcome} partnerId={partnerId} />
+          <Grown outcome={outcome} />
+          <Trouble keys={troubleKeys(result.keyEvents)} onTrain={onTrain} />
+        </div>
+        <footer>
+          <Button onClick={onMap}><MapIcon size={22} /> ちず</Button>
+          <Button onClick={onRetry}><RotateCcw size={22} /> もういちど</Button>
+          {nextStage && <Button tone="sun" size="l" onClick={onNext}>つぎへ {nextStage.levelNumber}-{nextStage.step}</Button>}
+        </footer>
+      </div>
+    </div>
+  );
+};
 
-            <div className="result-points-banner">
-              <Coins size={26} />
-              <div>
-                <div className="result-points-num">
-                  +{result.earnedPoints} ポイント ゲット！
-                </div>
-                <div className="result-points-sub">
-                  おてつだいポイントに たまったよ（スコア：{result.score}）
-                </div>
-              </div>
-            </div>
+interface TrainingResultProps {
+  title: string;
+  result: TrainingResult;
+  outcome: ProgressOutcome;
+  onRetry: () => void;
+  onBack: () => void;
+  onTrain: (keys: string[]) => void;
+}
 
-            {newlyUnlockedCompanion && (
-              <div
-                className="new-companion-box"
-                style={{ borderColor: newlyUnlockedCompanion.color }}
-              >
-                <div className="new-companion-art">
-                  <CharacterArt artId={newlyUnlockedCompanion.artId} size={66} />
-                </div>
-                <div className="new-companion-info">
-                  <div className="new-companion-kicker">
-                    あたらしい なかまが くわわった！
-                  </div>
-                  <div className="new-companion-name">
-                    {newlyUnlockedCompanion.name}
-                    <small>（{newlyUnlockedCompanion.title}）</small>
-                  </div>
-                  <div className="new-companion-quote">
-                    「{newlyUnlockedCompanion.cheerQuote}」
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {((result.counterBreaks ?? 0) > 0 || (result.feverCount ?? 0) > 0) && (
-              <div className="battle-bonus-chips">
-                {(result.counterBreaks ?? 0) > 0 && (
-                  <span className="battle-bonus-chip counter">
-                    ⚡ カウンターブレイク ×{result.counterBreaks}
-                  </span>
-                )}
-                {(result.feverCount ?? 0) > 0 && (
-                  <span className="battle-bonus-chip fever">
-                    🔥 フィーバー ×{result.feverCount}
-                  </span>
-                )}
-              </div>
-            )}
-
-            <div className="result-metrics">
-              <div className="metric-tile">
-                <Target size={20} className="metric-icon green" />
-                <div className="metric-val">{result.accuracy}%</div>
-                <div className="metric-label">せいかくりつ</div>
-              </div>
-              <div className="metric-tile">
-                <Timer size={20} className="metric-icon sky" />
-                <div className="metric-val">
-                  {result.elapsedSec.toFixed(1)}びょう
-                </div>
-                <div className="metric-label">タイム</div>
-              </div>
-              <div className="metric-tile">
-                <Flame size={20} className="metric-icon orange" />
-                <div className="metric-val">{result.maxCombo}</div>
-                <div className="metric-label">さいだいコンボ</div>
-              </div>
-            </div>
-
-            {newlyUnlockedBadges.length > 0 && (
-              <div className="new-badges-box">
-                <div className="new-badges-title">あたらしい バッジを ゲット！</div>
-                <div className="new-badges-list">
-                  {newlyUnlockedBadges.map((b) => (
-                    <div key={b.id} className="new-badge-chip">
-                      <span>{b.emoji}</span>
-                      <span>{b.title}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="result-actions">
-              <button
-                type="button"
-                className="big-btn ghost"
-                onClick={() => {
-                  soundEngine.playTap();
-                  onGoHome();
-                }}
-              >
-                <MapIcon size={18} />
-                <span>マップへ</span>
-              </button>
-
-              <button
-                type="button"
-                className="big-btn secondary"
-                onClick={() => {
-                  soundEngine.playTap();
-                  onRetry();
-                }}
-              >
-                <RotateCcw size={18} />
-                <span>もういっかい</span>
-              </button>
-
-              {nextStage && (
-                <button
-                  type="button"
-                  className="big-btn primary"
-                  onClick={() => {
-                    soundEngine.playTap();
-                    onPlayNext();
-                  }}
-                >
-                  <span>つぎの エリアへ</span>
-                  <ArrowRight size={18} />
-                </button>
-              )}
-            </div>
-          </>
-        )}
+export const TrainingResultView: React.FC<TrainingResultProps> = ({ title, result, outcome, onRetry, onBack, onTrain }) => {
+  const main = result.kind === 'starfall' ? (result.score ?? 0) : result.kpm;
+  const unit = result.kind === 'starfall' ? 'てん' : '打 / 1ぷん';
+  const ranked = result.kind === 'starfall' || result.kind === 'speed';
+  const best = ranked && main > outcome.previousKpm && main > 0;
+  return (
+    <div className="result">
+      {(best || outcome.grown.length > 0) && <Confetti />}
+      <div className="result-card">
+        <header>
+          <span>{title}</span>
+          <h1>{best ? 'しんきろく！' : 'よく がんばったね！'}</h1>
+        </header>
+        <div className="result-top">
+          <div className="big-number"><b>{main}</b><span>{unit}</span>
+            {ranked && !best && outcome.previousKpm > 0 && <small>さいこう {outcome.previousKpm}</small>}
+          </div>
+          <ul className="result-facts">
+            <li><span>せいかく</span><b>{result.accuracy}%</b></li>
+            <li><span>うった かず</span><b>{result.correctKeys}</b></li>
+          </ul>
+          <CoinCount coins={outcome.coins} />
+        </div>
+        <div className="result-more">
+          <Rewards outcome={outcome} />
+          <Grown outcome={outcome} />
+          {result.kind !== 'weak' && <Trouble keys={troubleKeys(result.keyEvents)} onTrain={onTrain} />}
+        </div>
+        <footer>
+          <Button onClick={onRetry}><RotateCcw size={22} /> もういちど</Button>
+          <Button tone="sun" size="l" onClick={onBack}>おわる</Button>
+        </footer>
       </div>
     </div>
   );
