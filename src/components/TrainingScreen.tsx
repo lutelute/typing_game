@@ -8,7 +8,7 @@ import {
   buildKeyDrill,
   buildWordDrill,
   furthestStageIndex,
-  knowsRomaji,
+  readyForWords,
   learnedKeys,
   thirstyKeys,
   waterKeys,
@@ -37,7 +37,7 @@ export function makeDrill(
   const { keyStats, stageRecords, settings } = account;
   const learned = learnedKeys(stageRecords, settings.unlockAllLevels);
   const blind = options.blind ?? false;
-  const words = knowsRomaji(stageRecords) || settings.unlockAllLevels;
+  const words = readyForWords(stageRecords) || settings.unlockAllLevels;
   const range = settings.unlockAllLevels ? LEVEL_STAGES.length - 1 : furthestStageIndex(stageRecords);
 
   if (kind === 'speed') {

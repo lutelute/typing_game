@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { FINGER_META, getFingerForKey } from '../data/keyboard';
 import { HandsLayer } from './HandsLayer';
-import { BOARD_H, BOARD_H_HANDS, BOARD_W, KEY_BOXES, SPACE_BOX, type KeyBox } from './keyGeometry';
+import { BOARD_H, BOARD_H_HANDS, BOARD_TOP, BOARD_W, KEY_BOXES, NUMBER_BOXES, SPACE_BOX, type KeyBox } from './keyGeometry';
 
 export interface KeyFlash {
   key: string;
@@ -16,6 +16,8 @@ interface KeyboardProps {
   flash: KeyFlash | null;
   fingerColors: boolean;
   showHands: boolean;
+  /** いま ならっている キー。ほかは うすくして、どの だんの どの指かを 見せる */
+  focus?: ReadonlySet<string> | null;
   /** 文字を かくす（めかくし） */
   blind?: boolean;
   /** ひっさつゲージ 0..100。null なら ふつうの スペースキー */
@@ -31,25 +33,26 @@ const KeyCap: React.FC<{
   flash: KeyFlash | null;
   fingerColors: boolean;
   blind: boolean;
+  faded: boolean;
   onKey: (key: string) => void;
-}> = memo(({ box, hint, flash, fingerColors, blind, onKey }) => {
+}> = memo(({ box, hint, flash, fingerColors, blind, faded, onKey }) => {
   const def = box.def!;
   const meta = FINGER_META[def.finger];
   const pressed = flash?.key === box.key;
-  const fill = pressed && !flash.ok ? '#ff9c9c' : hint ? meta.color : fingerColors ? meta.bgSoft : '#fff';
+  const fill = pressed && !flash.ok ? '#ff9c9c' : hint ? meta.color : fingerColors && !faded ? meta.bgSoft : '#fff';
   return (
     <g
-      className={`key ${hint ? 'is-hint' : ''} ${pressed ? (flash.ok ? 'is-hit' : 'is-miss') : ''}`}
+      className={`key ${hint ? 'is-hint' : faded ? 'is-faded' : ''} ${pressed ? (flash.ok ? 'is-hit' : 'is-miss') : ''}`}
       onPointerDown={(e) => {
         e.preventDefault();
         onKey(box.key);
       }}
     >
-      <rect x={box.x} y={box.y + 7} width={box.w} height={box.h} rx="18" fill={INK} />
+      <rect x={box.x} y={box.y + 7} width={box.w} height={box.h} rx={box.h < 60 ? 13 : 18} fill={INK} />
       <g className="key-top" key={pressed ? flash.id : 'idle'}>
-        <rect x={box.x} y={box.y} width={box.w} height={box.h} rx="18" fill={fill} stroke={INK} strokeWidth="4" />
+        <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={box.h < 60 ? 13 : 18} fill={fill} stroke={INK} strokeWidth="4" />
         {!blind && (
-          <text x={box.x + 17} y={box.y + 39} className="key-label">
+          <text x={box.x + 17} y={box.y + (box.h < 60 ? 34 : 39)} className="key-label">
             {def.label}
           </text>
         )}
@@ -63,17 +66,25 @@ const KeyCap: React.FC<{
 KeyCap.displayName = 'KeyCap';
 
 export const Keyboard: React.FC<KeyboardProps> = memo(
-  ({ hints, flash, fingerColors, showHands, blind = false, gauge = null, onKey }) => {
+  ({ hints, flash, fingerColors, showHands, focus = null, blind = false, gauge = null, onKey }) => {
     const target = hints.length === 1 ? hints[0] : null;
     const full = gauge !== null && gauge >= 100;
     const s = SPACE_BOX;
     return (
       <svg
         className={`keyboard ${showHands ? 'with-hands' : ''}`}
-        viewBox={`0 0 ${BOARD_W} ${showHands ? BOARD_H_HANDS : BOARD_H}`}
+        viewBox={`0 ${BOARD_TOP} ${BOARD_W} ${(showHands ? BOARD_H_HANDS : BOARD_H) - BOARD_TOP}`}
         role="group"
         aria-label="キーボード"
       >
+        <g className="number-keys" aria-hidden="true">
+          {NUMBER_BOXES.map((b) => (
+            <g key={b.label}>
+              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="13" />
+              {!blind && <text x={b.x + b.w / 2} y={b.y + 33} textAnchor="middle">{b.label}</text>}
+            </g>
+          ))}
+        </g>
         {KEY_BOXES.map((b) => (
           <KeyCap
             key={b.key}
@@ -82,6 +93,7 @@ export const Keyboard: React.FC<KeyboardProps> = memo(
             flash={flash?.key === b.key ? flash : null}
             fingerColors={fingerColors}
             blind={blind}
+            faded={focus !== null && !focus.has(b.key)}
             onKey={onKey}
           />
         ))}

@@ -157,8 +157,8 @@
 
 /* キーボード */
 .battle-keys { grid-area: 3 / 1; position: relative; z-index: 2; display: flex; justify-content: center; padding: 12px calc(10px + var(--pad-r)) 0 calc(10px + var(--pad-l)); background: var(--ground-deep); border-top: 4px solid var(--ink); }
-.keyboard { display: block; width: min(100%, calc(41dvh * 1120 / 432), 1080px); height: auto; touch-action: none; overflow: visible; }
-.keyboard:not(.with-hands) { width: min(100%, calc(41dvh * 1120 / 366), 1080px); margin-bottom: calc(12px + var(--pad-b)); }
+.keyboard { display: block; width: min(100%, calc(45dvh * 1120 / 490), 1080px); height: auto; touch-action: none; overflow: visible; }
+.keyboard:not(.with-hands) { width: min(100%, calc(45dvh * 1120 / 424), 1080px); margin-bottom: calc(12px + var(--pad-b)); }
 .keyboard.with-hands { overflow: hidden; }
 .key { cursor: pointer; }
 .key-label { font-family: var(--word); font-weight: 900; font-size: 36px; fill: var(--ink); }
@@ -224,3 +224,6 @@
   .enemy-plate { padding: 3px 12px 6px; }
   .speech, .card-tag span { display: none; }
 }
+.number-keys rect { fill: #fff; opacity: 0.5; stroke: var(--ink); stroke-width: 2.5; stroke-opacity: 0.45; }
+.number-keys text { font-family: var(--title); font-size: 24px; fill: var(--ink); opacity: 0.45; }
+.key.is-faded .key-label { opacity: 0.34; }

@@ -89,8 +89,8 @@ describe('旧版からの引き継ぎ', () => {
     const vowel1 = LEVEL_STAGES.findIndex((s) => s.id === 'lv1-vowels-1');
     expect(isStageUnlocked(vowel1, LEVEL_STAGES, hana.stageRecords, false)).toBe(true);
     expect(isStageUnlocked(vowel1 + 1, LEVEL_STAGES, hana.stageRecords, false)).toBe(false);
-    expect(hana.stageRecords['lv1-home-5'].medals).toEqual({ clear: true, accuracy: true, speed: true });
-    expect(hana.stageRecords['lv1-rows-6'].medals).toEqual({ clear: true, accuracy: true, speed: false });
+    expect(hana.stageRecords['lv1-home-6'].medals).toEqual({ clear: true, accuracy: true, speed: true });
+    expect(hana.stageRecords['lv1-rows-11'].medals).toEqual({ clear: true, accuracy: true, speed: false });
   });
 
   it('保存して読みなおしても 同じ。v2 があれば v1 は見ない', () => {
@@ -109,12 +109,23 @@ describe('記録', () => {
     const acc = createNewAccount({ name: 'ゆうしゃ' });
     const a = recordStage({ account: acc, today, result: result('lv1-home-1') });
     expect(a.companion).toBeNull();
-    const b = recordStage({ account: a.account, today, result: result('lv1-home-5') });
+    const b = recordStage({ account: a.account, today, result: result('lv1-home-6') });
     expect(b.companion?.id).toBe('comp-slime');
     expect(b.account.selectedCompanionId).toBe('comp-slime');
-    const c = recordStage({ account: b.account, today, result: result('lv1-home-5') });
+    const c = recordStage({ account: b.account, today, result: result('lv1-home-6') });
     expect(c.companion).toBeNull();
     expect(c.account.bond['comp-slime']).toBe(1);
+  });
+
+  it('せいかくさが 合格に とどかないと、クリアにも なかまにも ならない', () => {
+    const miss = result('lv1-home-6', { accuracy: 60, medals: { clear: false, accuracy: false, speed: false } });
+    const a = recordStage({ account: createNewAccount({ name: 'a' }), today, result: miss });
+    expect(a.companion).toBeNull();
+    const next = LEVEL_STAGES.findIndex((s) => s.id === 'lv1-rows-1');
+    expect(isStageUnlocked(next, LEVEL_STAGES, a.account.stageRecords, false)).toBe(false);
+    const b = recordStage({ account: a.account, today, result: result('lv1-home-6') });
+    expect(b.companion?.id).toBe('comp-slime');
+    expect(isStageUnlocked(next, LEVEL_STAGES, b.account.stageRecords, false)).toBe(true);
   });
 
   it('メダルは べつべつの回で とっても たまる', () => {

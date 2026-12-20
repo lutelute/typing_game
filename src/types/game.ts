@@ -24,6 +24,9 @@ export interface TypingPrompt {
   emoji: string;
 }
 
+/** keys: 指の うごき / letters: もじを 1つずつ / words: ことば / sentences: あいさつ・文 */
+export type StageKind = 'keys' | 'letters' | 'words' | 'sentences';
+
 export interface LevelStage {
   id: string;
   areaId: string;
@@ -35,7 +38,10 @@ export interface LevelStage {
   title: string;
   /** このステージで おぼえること */
   goal: string;
+  kind: StageKind;
   inputMode: InputMode;
+  /** クリアに 必要な せいかくさ（%）。とどくまで つぎへ すすめない */
+  passAccuracy: number;
   /** はじめて出てくるキー */
   newKeys: string[];
   /** 「はやさ」メダルの めやす（1分あたりの打鍵数） */
@@ -43,6 +49,8 @@ export interface LevelStage {
   /** 敵ぜんぶの体力（打鍵数に換算） */
   keyBudget: number;
   baseCoins: number;
+  /** 1つずつ 打つ もじ（letters だけ。ほかは 空） */
+  sounds: TypingPrompt[];
   prompts: TypingPrompt[];
 }
 

@@ -23,7 +23,7 @@ import {
   processKeyInput,
   type TypingState,
 } from './romaji';
-import { pick, type Rng } from './random';
+import { pick, shuffle, type Rng } from './random';
 import {
   ActiveClock,
   calculateAccuracy,
@@ -127,7 +127,7 @@ function firstKeys(prompt: TypingPrompt, stage: LevelStage, style: RomajiStyle):
 }
 
 export function stageUsesCards(stage: LevelStage): boolean {
-  return stage.levelNumber > 3 || (stage.levelNumber === 3 && stage.step >= 3);
+  return stage.levelNumber > 3 && stage.kind !== 'letters';
 }
 
 export class Battle {
@@ -162,6 +162,8 @@ export class Battle {
   private paceMs: number;
   private sinceWordMs = 0;
   private readonly avgKeys: number;
+  /** 1つずつ 打つ もじ（のこり） */
+  private warmup: TypingPrompt[];
   defeated: DefeatedMonster[] = [];
   keyEvents: KeyEvent[] = [];
 
@@ -200,6 +202,7 @@ export class Battle {
     // カードを えらべるときは、みじかい ことばを 打つことが 多い
     this.avgKeys = (mean(this.shortPool) + mean(sorted)) / 2;
     this.paceMs = (60_000 / o.stage.targetKpm) * 1.3;
+    this.warmup = this.buildWarmup();
 
     this.enemies = this.createEnemies();
     this.resetAttack();
@@ -302,7 +305,9 @@ export class Battle {
    * おそい子には 待ち、はやい子には すぐ来るので、だれでも カウンターの チャンスが めぐってくる。
    */
   private resetAttack(): void {
-    let ms = this.paceMs * this.avgKeys * ATTACK_WORDS + 300;
+    // 1文字ずつの あいだは ことばより みじかいので、敵も そのぶん 早く うごく
+    const keys = this.warmup.length > 0 ? this.romajiLength(this.warmup[0]) : this.avgKeys;
+    let ms = this.paceMs * keys * ATTACK_WORDS + 300;
     if (this.enemy.trait === 'quick') ms *= 0.75;
     if (this.companion?.skillType === 'counter-boost') ms *= 1.2;
     this.attackTotalMs = Math.max(MIN_ATTACK_MS, ms);
@@ -314,6 +319,27 @@ export class Battle {
     const now = Math.min(basis * 2.4, Math.max(basis * 0.3, this.sinceWordMs / wordLength));
     this.paceMs = this.paceMs * 0.65 + now * 0.35;
     this.sinceWordMs = 0;
+  }
+
+  /** ならう もじが あるステージの はじめの 6わりは、1文字ずつ。1回めは ならんだ じゅん、2回めからは まぜて出す */
+  private buildWarmup(): TypingPrompt[] {
+    const { sounds } = this.stage;
+    if (sounds.length === 0) return [];
+    const keys = sounds.reduce((sum, x) => sum + this.romajiLength(x), 0);
+    const rounds = Math.min(4, Math.max(1, Math.round((this.stage.keyBudget * 0.6) / keys)));
+    const out: TypingPrompt[] = [];
+    for (let i = 0; i < rounds; i++) {
+      let next = i === 0 ? sounds : shuffle(sounds, this.rng);
+      // つなぎめで 同じ おとが つづかないように
+      if (next.length > 1 && next[0] === out[out.length - 1]) next = [...next.slice(1), next[0]];
+      out.push(...next);
+    }
+    return out;
+  }
+
+  /** みじかい ことばから はじめて、敵を 半分 たおすころに ぜんぶ 出てくる */
+  private opened(pool: TypingPrompt[]): TypingPrompt[] {
+    return pool.slice(0, Math.max(5, Math.ceil(pool.length * (0.5 + this.progress))));
   }
 
   private makeCard(kind: CardKind, prompt: TypingPrompt): BattleCard {
@@ -349,7 +375,12 @@ export class Battle {
       this.attackMs = 0;
       return;
     }
-    const first = this.makeCard('attack', this.drawPrompt(this.shortPool)!);
+    const sound = this.warmup.shift();
+    if (sound) {
+      this.cards = [this.makeCard('attack', sound)];
+      return;
+    }
+    const first = this.makeCard('attack', this.drawPrompt(this.opened(this.shortPool))!);
     this.cards = [first];
     if (!this.cardChoice) return;
 
@@ -357,7 +388,7 @@ export class Battle {
     const kind: CardKind =
       hurt && this.rng() < 0.5 ? 'heal' : !this.gaugeFull && this.rng() < 0.35 ? 'star' : 'strong';
     const second = this.drawPrompt(
-      kind === 'strong' ? this.longPool : this.shortPool,
+      this.opened(kind === 'strong' ? this.longPool : this.shortPool),
       firstKeys(first.prompt, this.stage, this.style)
     );
     if (second) this.cards.push(this.makeCard(kind, second));
@@ -601,7 +632,7 @@ export class Battle {
         stage: this.stage,
         playMode: this.playMode,
         medals,
-        firstClear,
+        firstClear: firstClear && medals.clear,
         shinyCount: this.defeated.filter((d) => d.shiny).length,
         bonusRate,
       }),

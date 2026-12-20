@@ -5,9 +5,14 @@ export const KEY_W = 92;
 export const KEY_H = 88;
 const PITCH_X = 100;
 const PITCH_Y = 97;
-const ROW_OFFSET = [8, 34, 82];
+const ROW_OFFSET = { number: 958, top: 8, home: 34, bottom: 82 };
+const ROW_TOP = { number: -52, top: 6, home: 6 + PITCH_Y, bottom: 6 + 2 * PITCH_Y };
+/** 数字の だんは ばしょが 分かればよいので、ひくく えがく */
+const NUMBER_H = 46;
 
 export const BOARD_W = 1120;
+/** 数字の だんの ぶん、上に のばす */
+export const BOARD_TOP = -58;
 export const BOARD_H = 366;
 /** 手の絵を いれたときの 高さ */
 export const BOARD_H_HANDS = 432;
@@ -21,16 +26,25 @@ export interface KeyBox {
   h: number;
 }
 
-export const KEY_BOXES: KeyBox[] = KEYBOARD_ROWS.flatMap((row, r) =>
+export const KEY_BOXES: KeyBox[] = KEYBOARD_ROWS.flatMap((row) =>
   row.map((def, i) => ({
     key: def.code,
     def,
-    x: ROW_OFFSET[r] + i * PITCH_X,
-    y: 6 + r * PITCH_Y,
+    x: ROW_OFFSET[def.row] + i * PITCH_X,
+    y: ROW_TOP[def.row],
     w: KEY_W,
-    h: KEY_H,
+    h: def.row === 'number' ? NUMBER_H : KEY_H,
   }))
 );
+
+/** 打たない 数字キー。「ー」の ばしょの めじるしに かく（1 は 絵の はしに かかるので はぶく） */
+export const NUMBER_BOXES = [...'234567890'].map((label, i) => ({
+  label,
+  x: ROW_OFFSET.number - (9 - i) * PITCH_X,
+  y: ROW_TOP.number,
+  w: KEY_W,
+  h: NUMBER_H,
+}));
 
 export const SPACE_BOX: KeyBox = {
   key: ' ',

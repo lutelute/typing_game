@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { FINGER_META } from '../data/keyboard';
 import { growthOf, isThirsty, type GrowthLevel, type KeyStats } from '../engine/keyStats';
-import { BOARD_W, KEY_BOXES } from './keyGeometry';
+import { BOARD_TOP, BOARD_W, KEY_BOXES } from './keyGeometry';
 
 const INK = '#233046';
 
@@ -53,13 +53,15 @@ interface GardenProps {
 export const Garden: React.FC<GardenProps> = memo(({ stats, learned, today, selected, onToggle }) => {
   const known = new Set(learned);
   return (
-    <svg className="garden" viewBox={`0 0 ${BOARD_W} 300`} role="group" aria-label="キーボードの はなばたけ">
+    <svg className="garden" viewBox={`0 ${BOARD_TOP} ${BOARD_W} ${300 - BOARD_TOP}`} role="group" aria-label="キーボードの はなばたけ">
       {KEY_BOXES.map((b) => {
         const open = known.has(b.key);
         const level = growthOf(stats, b.key);
         const dry = isThirsty(stats[b.key], today);
         const on = selected.includes(b.key);
         const meta = FINGER_META[b.def!.finger];
+        // 数字の だんの「ー」は ひくいので、花も ちいさく
+        const low = b.h < 60;
         return (
           <g
             key={b.key}
@@ -69,16 +71,16 @@ export const Garden: React.FC<GardenProps> = memo(({ stats, learned, today, sele
             aria-label={`${b.def!.label} キー`}
             onClick={open ? () => onToggle?.(b.key) : undefined}
           >
-            <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="18" fill={on ? '#ffe27a' : open ? (dry ? '#e2cfae' : '#c9ecc4') : '#e3e9ef'} stroke={INK} strokeWidth={on ? 6 : 3.5} strokeOpacity={open ? 1 : 0.35} />
-            {open && <path d={`M${b.x + 2.5} ${b.y + b.h - 20} Q${b.x + b.w / 2} ${b.y + b.h - 28} ${b.x + b.w - 2.5} ${b.y + b.h - 20} V${b.y + b.h - 18} a16 16 0 0 1 -16 16 H${b.x + 18.5} a16 16 0 0 1 -16 -16 Z`} fill="#a9764a" />}
+            <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={low ? 13 : 18} fill={on ? '#ffe27a' : open ? (dry ? '#e2cfae' : '#c9ecc4') : '#e3e9ef'} stroke={INK} strokeWidth={on ? 6 : 3.5} strokeOpacity={open ? 1 : 0.35} />
+            {open && !low && <path d={`M${b.x + 2.5} ${b.y + b.h - 20} Q${b.x + b.w / 2} ${b.y + b.h - 28} ${b.x + b.w - 2.5} ${b.y + b.h - 20} V${b.y + b.h - 18} a16 16 0 0 1 -16 16 H${b.x + 18.5} a16 16 0 0 1 -16 -16 Z`} fill="#a9764a" />}
             <text x={b.x + 13} y={b.y + 33} className="plot-label" opacity={open ? 1 : 0.4}>{b.def!.label}</text>
             {open && (
-              <g transform={`translate(${b.x + 60} ${b.y + b.h - 18}) ${dry ? 'rotate(14)' : ''}`}>
+              <g transform={`translate(${b.x + 60} ${b.y + b.h - (low ? 5 : 18)}) ${low ? 'scale(0.62)' : ''} ${dry ? 'rotate(14)' : ''}`}>
                 <Flower level={level} color={meta.color} />
               </g>
             )}
             {open && dry && (
-              <path transform={`translate(${b.x + 22} ${b.y + 58})`} d="M0 -14 C9 -3 9 8 0 8 C-9 8 -9 -3 0 -14 Z" fill="#58c4f6" stroke={INK} strokeWidth="2.5" />
+              <path transform={low ? `translate(${b.x + 80} ${b.y + 24}) scale(0.7)` : `translate(${b.x + 22} ${b.y + 58})`} d="M0 -14 C9 -3 9 8 0 8 C-9 8 -9 -3 0 -14 Z" fill="#58c4f6" stroke={INK} strokeWidth="2.5" />
             )}
           </g>
         );

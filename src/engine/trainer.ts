@@ -118,10 +118,9 @@ export function furthestStageIndex(records: Record<string, StageRecord>): number
   return last;
 }
 
-/** ローマ字の ことばを 打てるところまで進んでいるか */
-export function knowsRomaji(records: Record<string, StageRecord>): boolean {
-  const i = furthestStageIndex(records);
-  return i >= 0 && LEVEL_STAGES[i].inputMode === 'romaji';
+/** はじめての ことばの ステージを クリアしたか。それまでは とっくんも 指の練習だけにする */
+export function readyForWords(records: Record<string, StageRecord>): boolean {
+  return furthestStageIndex(records) >= LEVEL_STAGES.findIndex((s) => s.kind === 'words');
 }
 
 /** 「みずやり」：のどが かわいた花。なければ ゆびならしに、そだちの ひくいキー */

@@ -60,8 +60,9 @@
 .stage-panel { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 26px; padding: 14px calc(22px + var(--pad-r)) calc(16px + var(--pad-b)) 22px; background: var(--paper); border-top: 4px solid var(--ink); }
 .stage-info { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .stage-no { flex: none; padding: 5px 15px; font-family: var(--title); font-size: 25px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; border: var(--line); border-radius: 15px; }
-.stage-info h2 { font-size: 23px; }
-.stage-info p { color: var(--ink-soft); line-height: 1.35; }
+.stage-info h2 { font-size: 23px; line-height: 1.2; word-break: keep-all; text-wrap: balance; }
+.stage-info > div:nth-child(2) { flex: 1 1 0; min-width: min-content; }
+.stage-info p { color: var(--ink-soft); line-height: 1.35; word-break: keep-all; text-wrap: balance; }
 .stage-keys { display: flex; gap: 6px; margin-left: 6px; font-size: 19px; }
 .stage-medals { display: flex; gap: 18px; }
 .stage-medals li { display: grid; justify-items: center; gap: 2px; font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
@@ -210,7 +211,9 @@
 .result { height: 100dvh; display: grid; place-items: center; padding: calc(12px + var(--pad-t)) 14px calc(16px + var(--pad-b)); background: #58c4f6 repeating-conic-gradient(from 0deg at 50% 42%, #7ed2fa 0 10deg, #58c4f6 10deg 20deg); }
 .result-card { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; width: min(880px, 100%); max-height: 100%; background: var(--paper); border: 4px solid var(--ink); border-radius: 32px; box-shadow: 0 8px 0 var(--ink); overflow: hidden; }
 .result-card > header { padding: 14px 20px 12px; text-align: center; background: var(--sun); border-bottom: 4px solid var(--ink); }
+.result-card > header.is-again { background: #cfe9fb; }
 .result-card h1 { font-size: 33px; }
+.again-note { padding: 12px 18px; font-size: 17px; text-align: center; background: #fff3c2; border: var(--line); border-radius: 18px; }
 .result-top { display: flex; align-items: center; justify-content: space-evenly; gap: 16px; padding: 16px 20px 8px; }
 .result-medals { display: flex; gap: 26px; text-align: center; }
 .result-medals li { display: grid; justify-items: center; gap: 1px; animation: deal 0.35s backwards; }
@@ -343,7 +346,9 @@
   .topbar { padding-block: 5px 6px; gap: 8px; }
   .daily button { padding-inline: 11px; font-size: 13px; }
   .stage-panel { padding-block: 7px 8px; }
-  .stage-mode-note, .stage-medals { display: none; }
+  .stage-mode-note, .stage-medals, .stage-keys { display: none; }
+  .stage-info h2 { font-size: 19px; }
+  .stage-info p { font-size: 13px; }
   .stage-panel { grid-template-columns: minmax(0, 1fr) auto; }
   .map-arrow { top: 8px; width: 46px; height: 46px; }
   .map-arrow.is-left { left: auto; right: 64px; }

@@ -151,7 +151,7 @@ export function recordStage(
       bestAccuracy: Math.max(prevRecord?.bestAccuracy ?? 0, result.accuracy),
       bestKpm: Math.max(prevRecord?.bestKpm ?? 0, result.kpm),
       playCount: (prevRecord?.playCount ?? 0) + 1,
-      clearedAt: prevRecord?.clearedAt ?? result.playedAt,
+      clearedAt: prevRecord?.clearedAt ?? (result.medals.clear ? result.playedAt : undefined),
     },
   };
 
@@ -167,7 +167,7 @@ export function recordStage(
   let companion: CompanionDef | null = null;
   const areaCompanion = getAreaMeta(stage.areaId).companion;
   let companions = acc.companions;
-  if (stage.isBoss && !companions.includes(areaCompanion.id)) {
+  if (stage.isBoss && result.medals.clear && !companions.includes(areaCompanion.id)) {
     companion = areaCompanion;
     companions = [...companions, areaCompanion.id];
   }

@@ -9,7 +9,7 @@ export type FingerId =
   | 'right-ring'
   | 'right-pinky';
 
-export type KeyRowZone = 'top' | 'home' | 'bottom';
+export type KeyRowZone = 'number' | 'top' | 'home' | 'bottom';
 
 export type MoveDirection =
   | 'stay'
@@ -119,6 +119,8 @@ export const FINGER_META: Record<FingerId, FingerMeta> = {
 };
 
 export const KEYBOARD_ROWS: KeyDefinition[][] = [
+  // 数字の だんで つかうのは「ー」だけ。日本語配列でも 英語配列でも「0」の 右どなりに ある
+  [{ code: '-', label: 'ー', subLabel: '-', finger: 'right-pinky', row: 'number', homeAnchor: ';', moveDir: 'up', moveLabel: '↑ すうじの だん（0 の みぎ）' }],
   [
     { code: 'q', label: 'Q', finger: 'left-pinky', row: 'top', homeAnchor: 'a', moveDir: 'up', moveLabel: '↑ うえ に 1つ' },
     { code: 'w', label: 'W', finger: 'left-ring', row: 'top', homeAnchor: 's', moveDir: 'up', moveLabel: '↑ うえ に 1つ' },
@@ -130,7 +132,6 @@ export const KEYBOARD_ROWS: KeyDefinition[][] = [
     { code: 'i', label: 'I', finger: 'right-middle', row: 'top', homeAnchor: 'k', moveDir: 'up', moveLabel: '↑ うえ に 1つ' },
     { code: 'o', label: 'O', finger: 'right-ring', row: 'top', homeAnchor: 'l', moveDir: 'up', moveLabel: '↑ うえ に 1つ' },
     { code: 'p', label: 'P', finger: 'right-pinky', row: 'top', homeAnchor: ';', moveDir: 'up', moveLabel: '↑ うえ に 1つ' },
-    { code: '-', label: 'ー', subLabel: '-', finger: 'right-pinky', row: 'top', homeAnchor: ';', moveDir: 'up', moveLabel: '↗ みぎうえ' },
   ],
   [
     { code: 'a', label: 'A', finger: 'left-pinky', row: 'home', homeAnchor: 'a', moveDir: 'stay', moveLabel: 'そのまま おす', isHomeKey: true },

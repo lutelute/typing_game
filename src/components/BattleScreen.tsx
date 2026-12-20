@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Heart, Keyboard as KeyboardIcon, Pause } from 'lucide-react';
 import type { PlayerAccount } from '../types/account';
-import type { LevelStage, PlayMode, SessionResult } from '../types/game';
+import type { LevelStage, PlayMode, RomajiStyle, SessionResult } from '../types/game';
 import { getAreaMeta, getCompanionById, TRAIT_INFO } from '../data/adventure';
 import { getKeyDefinition } from '../data/keyboard';
 import { getWeaponById } from '../data/weapons';
@@ -13,6 +13,7 @@ import {
   type BattleEnemy,
   type BattleEvent,
 } from '../engine/battle';
+import { getDefaultRomaji } from '../engine/romaji';
 import { soundEngine, speakJapanese } from '../engine/sound';
 import { useHint } from '../hooks/useHint';
 import { useTypingKeys } from '../hooks/useTypingKeys';
@@ -23,6 +24,13 @@ import { PromptText } from './PromptText';
 import { Button, KeyCapLabel } from './ui';
 
 const LESSON_PRESSES = 3;
+
+/** いま ならっている キー（ゆびと もじの ステージだけ）。「か行」なら K と A・I・U・E・O */
+function focusKeys(stage: LevelStage, style: RomajiStyle): ReadonlySet<string> | null {
+  if (stage.kind !== 'keys' && stage.kind !== 'letters') return null;
+  const prompts = stage.kind === 'keys' ? stage.prompts : stage.sounds;
+  return new Set(prompts.flatMap((p) => [...getDefaultRomaji(p.reading, stage.inputMode, style).toLowerCase()]));
+}
 
 interface Effect {
   id: number;
@@ -57,6 +65,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const area = getAreaMeta(stage.areaId);
   const companion = getCompanionById(account.selectedCompanionId);
   const weapon = getWeaponById(account.selectedWeaponId);
+  const focus = useMemo(() => focusKeys(stage, settings.romajiStyle), [stage, settings.romajiStyle]);
 
   const [battle] = useState(
     () =>
@@ -466,6 +475,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             flash={flash}
             fingerColors={settings.showFingerColors}
             showHands={settings.showHandGuide}
+            focus={focus}
             gauge={inLesson ? null : battle.gauge}
             onKey={tapKey}
           />

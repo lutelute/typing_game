@@ -12,10 +12,11 @@ import { Button, KeyCapLabel, Medal, MedalRow, Segmented } from './ui';
 
 /** 地図の上の ステージの場所（%）。さいごが ボス */
 function nodeSpots(count: number): Array<[number, number]> {
-  const ys = [80, 60, 81, 59, 80, 60];
   return Array.from({ length: count }, (_, i) => {
-    const x = 10 + (i * 78) / (count - 1);
-    return [x, i === count - 1 ? 68 : ys[i]];
+    // ボスの 丸は 大きいので、さいごの あいだだけ 広くする
+    const last = i === count - 1;
+    const x = 10 + ((last ? i + 0.5 : i) * 78) / (count - 0.5);
+    return [x, last ? 68 : i % 2 === 0 ? 80 : 60];
   });
 }
 
@@ -129,7 +130,7 @@ export const MapScreen: React.FC<MapScreenProps> = ({ account, stageId, mode, on
           )}
         </div>
         <ul className="stage-medals">
-          <li><Medal kind="clear" on={Boolean(rec?.medals.clear)} size={30} /><span>クリア</span></li>
+          <li><Medal kind="clear" on={Boolean(rec?.medals.clear)} size={30} /><span>クリア {stage.passAccuracy}%</span></li>
           <li><Medal kind="accuracy" on={Boolean(rec?.medals.accuracy)} size={30} /><span>せいかく 90%</span></li>
           <li><Medal kind="speed" on={Boolean(rec?.medals.speed)} size={30} /><span>はやさ {stage.targetKpm}</span></li>
         </ul>

@@ -93,7 +93,7 @@ describe('戦闘', () => {
   it('2まいの カードは 1打目が かならず ちがう。打ちはじめた方に きまる', () => {
     let pairs = 0;
     for (let seed = 1; seed <= 60; seed++) {
-      const b = make('lv2-short-words-3', 'practice', seed);
+      const b = make('lv2-short-words-6', 'practice', seed);
       if (b.cards.length < 2) continue;
       pairs += 1;
       const [a, c] = b.nextKeys;
@@ -103,6 +103,18 @@ describe('戦闘', () => {
       expect(b.activeCard).toBe(b.cards[1]);
     }
     expect(pairs).toBeGreaterThan(50);
+  });
+
+  it('もじの ステージは、ならう もじを 1つずつ ひととおり 出してから くみあわせる', () => {
+    const b = make('lv1-vowels-4');
+    const seen: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      expect(b.cards).toHaveLength(1);
+      seen.push(b.cards[0].prompt.reading);
+      for (const id = b.cards[0].id; b.cards[0].id === id; ) b.press(b.nextKeys[0], i * 1000);
+    }
+    expect(seen.slice(0, 5)).toEqual(['か', 'き', 'く', 'け', 'こ']);
+    expect([...seen.slice(5)].sort()).toEqual(['か', 'き', 'く', 'け', 'こ'].sort());
   });
 
   it('はじめのエリアでは カードは 1まい', () => {
@@ -136,7 +148,7 @@ describe('戦闘', () => {
 
   it('ボスは 半分で おおわざ。打ちきると はねかえす・ゆうきで 間に合わないと ハート2つ', () => {
     const run = (block: boolean) => {
-      const b = make('lv1-home-5', 'challenge', 3);
+      const b = make('lv1-home-6', 'challenge', 3);
       let t = 0;
       const log: BattleEvent[] = [];
       while (!b.bigMove && !b.won) log.push(...b.press(b.nextKeys[0], (t += 300)));
@@ -169,7 +181,7 @@ describe('戦闘', () => {
   });
 
   it('コンボまもりは 5コンボ以上の ミスを 2回まで 守る', () => {
-    const b = make('lv1-home-5', 'practice', 1, 'comp-slime');
+    const b = make('lv1-home-6', 'practice', 1, 'comp-slime');
     let t = 0;
     for (let i = 0; i < 6; i++) b.press(b.nextKeys[0], (t += 100));
     const combo = b.combo;
@@ -189,7 +201,7 @@ describe('戦闘', () => {
   });
 
   it('はやい子にも ゆっくりの子にも、カウンターの チャンスが くる', () => {
-    const stage = getStageById('lv2-short-words-2')!;
+    const stage = getStageById('lv2-short-words-6')!;
     for (const speed of [0.6, 1, 1.6]) {
       let counters = 0;
       for (let seed = 1; seed <= 20; seed++) {

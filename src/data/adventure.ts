@@ -69,7 +69,7 @@ export const ADVENTURE_AREAS: AdventureAreaMeta[] = [
   {
     areaId: 'lv1-home',
     areaName: 'はじまりの むら',
-    lesson: 'ゆびの おうち',
+    lesson: '中だん（ゆびの おうち）',
     scenery: 'village',
     color: '#f2913d',
     minions: [
@@ -101,7 +101,7 @@ export const ADVENTURE_AREAS: AdventureAreaMeta[] = [
   {
     areaId: 'lv1-rows',
     areaName: 'ジャンプの おか',
-    lesson: 'うえ・したの だん',
+    lesson: '上だんと 下だん',
     scenery: 'hill',
     color: '#1fa89a',
     minions: [
@@ -133,7 +133,7 @@ export const ADVENTURE_AREAS: AdventureAreaMeta[] = [
   {
     areaId: 'lv1-vowels',
     areaName: 'にじいろ そうげん',
-    lesson: 'あいうえお・かきくけこ',
+    lesson: 'あいうえおと か〜た行',
     scenery: 'meadow',
     color: '#d99a06',
     minions: [
@@ -165,7 +165,7 @@ export const ADVENTURE_AREAS: AdventureAreaMeta[] = [
   {
     areaId: 'lv2-short-words',
     areaName: 'どうぶつの もり',
-    lesson: 'さ〜わ行の ことば',
+    lesson: 'な〜わ行と「ん」',
     scenery: 'forest',
     color: '#2f9e58',
     minions: [
@@ -197,7 +197,7 @@ export const ADVENTURE_AREAS: AdventureAreaMeta[] = [
   {
     areaId: 'lv3-animals-food',
     areaName: 'おいしい みなと',
-    lesson: 'てんてん・まる・ん・ー',
+    lesson: 'てんてん・まる・ー',
     scenery: 'harbor',
     color: '#1b8fd0',
     minions: [

@@ -114,7 +114,9 @@ const App: React.FC = () => {
         />
       );
     case 'battle-result': {
-      const next = getNextStage(view.result.stageId);
+      const after = getNextStage(view.result.stageId);
+      const open = LEVEL_STAGES.findIndex((s) => s.id === after?.id);
+      const next = after && isStageUnlocked(open, LEVEL_STAGES, stageRecords, settings.unlockAllLevels) ? after : null;
       return (
         <StageResult
           stage={getStageById(view.result.stageId)!}

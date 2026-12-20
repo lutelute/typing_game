@@ -40,7 +40,9 @@ export class ActiveClock {
 }
 
 export function judgeMedals(stage: LevelStage, accuracy: number, kpm: number): Medals {
-  return { clear: true, accuracy: accuracy >= ACCURACY_GOAL, speed: kpm >= stage.targetKpm };
+  // はやさより 先に せいかくさ。合格に とどかない うちは、はやくても メダルに しない
+  const clear = accuracy >= stage.passAccuracy;
+  return { clear, accuracy: accuracy >= ACCURACY_GOAL, speed: clear && kpm >= stage.targetKpm };
 }
 
 export function countMedals(medals: Medals | undefined): number {
@@ -95,7 +97,8 @@ export function isStageUnlocked(
   unlockAll: boolean
 ): boolean {
   if (unlockAll || stageIndex <= 0) return true;
-  return Boolean(records[stages[stageIndex - 1]?.id]?.medals.clear);
+  // ひとつ前か、それより先を クリアしていれば 遊べる（あとから ステージを ふやしても、すすんだ子を もどさない）
+  return stages.slice(stageIndex - 1).some((s) => records[s.id]?.medals.clear);
 }
 
 export interface TypingRank {

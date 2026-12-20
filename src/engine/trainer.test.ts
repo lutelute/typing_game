@@ -57,12 +57,12 @@ describe('とっくん', () => {
   });
 
   it('ことばの とっくんは ならった範囲だけで、苦手キーを ふくむ', () => {
-    const max = LEVEL_STAGES.findIndex((s) => s.id === 'lv2-short-words-5');
+    const max = LEVEL_STAGES.findIndex((s) => s.id === 'lv2-short-words-7');
     const words = buildWordDrill(['k'], max, 'kunrei', 120, mulberry32(4));
     expect(words.length).toBeGreaterThan(8);
     for (const w of words) {
       expect(getDefaultRomaji(w.reading, 'romaji', 'kunrei')).toContain('k');
-      expect(w.reading).not.toMatch(/[がざだばぱんーっゃゅょ]/);
+      expect(w.reading).not.toMatch(/[がざだばぱーっゃゅょ]/);
     }
     expect(buildWordDrill(['q'], max, 'kunrei', 60, mulberry32(4))).toEqual([]);
   });

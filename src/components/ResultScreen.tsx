@@ -120,18 +120,19 @@ interface StageResultProps {
 
 export const StageResult: React.FC<StageResultProps> = ({ stage, result, outcome, partnerId, nextStage, onNext, onRetry, onMap, onTrain }) => {
   const faster = outcome.previousKpm > 0 ? result.kpm - outcome.previousKpm : 0;
+  const passed = result.medals.clear;
   return (
     <div className="result">
-      <Confetti />
+      {passed && <Confetti />}
       <div className="result-card">
-        <header>
+        <header className={passed ? '' : 'is-again'}>
           <span>{stage.levelNumber}-{stage.step} {stage.title}</span>
-          <h1>{stage.isBoss ? 'ボスを たおした！' : 'ステージ クリア！'}</h1>
+          <h1>{!passed ? 'おしい！ もう すこし' : stage.isBoss ? 'ボスを たおした！' : 'ステージ クリア！'}</h1>
         </header>
         <div className="result-top">
           <ul className="result-medals">
-            <li><Medal kind="clear" on size={64} /><b>クリア</b><span>ミス {result.missKeys}</span></li>
-            <li><Medal kind="accuracy" on={result.medals.accuracy} size={64} /><b>せいかく {result.accuracy}%</b><span>めやす 90%</span></li>
+            <li><Medal kind="clear" on={passed} size={64} /><b>クリア</b><span>せいかく {stage.passAccuracy}%から</span></li>
+            <li><Medal kind="accuracy" on={result.medals.accuracy} size={64} /><b>せいかく {result.accuracy}%</b><span>ミス {result.missKeys}・めやす 90%</span></li>
             <li>
               <Medal kind="speed" on={result.medals.speed} size={64} />
               <b>はやさ {result.kpm}</b>
@@ -144,14 +145,17 @@ export const StageResult: React.FC<StageResultProps> = ({ stage, result, outcome
           </div>
         </div>
         <div className="result-more">
+          {!passed && (
+            <p className="again-note">せいかく {stage.passAccuracy}%で クリアだよ。いそがなくて いいから、まちがえないように うってみよう。</p>
+          )}
           <Rewards outcome={outcome} partnerId={partnerId} />
           <Grown outcome={outcome} />
           <Trouble keys={troubleKeys(result.keyEvents)} onTrain={onTrain} />
         </div>
         <footer>
           <Button onClick={onMap}><MapIcon size={22} /> ちず</Button>
-          <Button onClick={onRetry}><RotateCcw size={22} /> もういちど</Button>
-          {nextStage && <Button tone="sun" size="l" onClick={onNext}>つぎへ {nextStage.levelNumber}-{nextStage.step}</Button>}
+          <Button tone={passed ? undefined : 'sun'} size={passed ? undefined : 'l'} onClick={onRetry}><RotateCcw size={22} /> もういちど</Button>
+          {passed && nextStage && <Button tone="sun" size="l" onClick={onNext}>つぎへ {nextStage.levelNumber}-{nextStage.step}</Button>}
         </footer>
       </div>
     </div>
