@@ -80,8 +80,10 @@ button {
 .app-shell.is-playing {
   height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .top-header {

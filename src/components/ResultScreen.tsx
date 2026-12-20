@@ -46,8 +46,12 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   };
 
   useEffect(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
+      if (e.repeat) return;
+      if (e.key === 'Enter' || e.key === ' ' || e.code === 'Space') {
         e.preventDefault();
         if (!treasureOpened) {
           soundEngine.unlock();
@@ -60,8 +64,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
         }
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
   }, [treasureOpened, nextStage, onPlayNext, onRetry]);
 
   const headline =

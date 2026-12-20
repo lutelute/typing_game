@@ -31,6 +31,7 @@ import {
   updateTypingStyle,
   type TypingState,
 } from '../engine/romaji';
+import { normalizeKeyboardInput } from '../engine/keyNormalizer';
 import { buildSessionResult } from '../engine/scoring';
 import { soundEngine, speakJapanese } from '../engine/sound';
 import { CharacterArt, HeroArt } from './GameArt';
@@ -56,34 +57,6 @@ interface BattleToast {
   kind: 'hit' | 'crit' | 'counter' | 'fever' | 'skill' | 'boss' | 'shield';
   damage?: number;
   label: string;
-}
-
-function extractKeyFromKeyboardEvent(e: KeyboardEvent): {
-  char: string | null;
-  imeDetected: boolean;
-} {
-  if (e.metaKey || e.ctrlKey || e.altKey) {
-    return { char: null, imeDetected: false };
-  }
-
-  if (e.key.length === 1 && /^[a-zA-Z0-9\-,. ']$/.test(e.key)) {
-    return { char: e.key.toLowerCase(), imeDetected: false };
-  }
-
-  const isIme =
-    e.key === 'Process' || e.isComposing || /[^\x00-\x7F]/.test(e.key);
-  if (isIme) {
-    const keyMatch = /^Key([A-Z])$/.exec(e.code);
-    if (keyMatch) {
-      return { char: keyMatch[1].toLowerCase(), imeDetected: true };
-    }
-    if (e.code === 'Minus') return { char: '-', imeDetected: true };
-    if (e.code === 'Comma') return { char: ',', imeDetected: true };
-    if (e.code === 'Period') return { char: '.', imeDetected: true };
-    return { char: null, imeDetected: true };
-  }
-
-  return { char: null, imeDetected: false };
 }
 
 export const PlayScreen: React.FC<PlayScreenProps> = ({
@@ -545,6 +518,13 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     ]
   );
 
+  // プレイ開始時に前画面ボタンのフォーカスを解除（iPadでSpace/Enter誤爆を防止）
+  useEffect(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -553,22 +533,42 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
         return;
       }
 
-      const { char, imeDetected } = extractKeyFromKeyboardEvent(e);
-      if (imeDetected) {
+      const normalized = normalizeKeyboardInput({
+        key: e.key,
+        code: e.code,
+        metaKey: e.metaKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        isComposing: e.isComposing,
+        repeat: e.repeat,
+      });
+
+      if (normalized.shouldPreventDefault) {
+        e.preventDefault();
+      }
+
+      if (normalized.imeDetected) {
         setImeNotice(true);
-      } else if (char) {
+      } else if (normalized.char) {
         setImeNotice(false);
       }
 
-      if (char) {
-        e.preventDefault();
-        handleCharInput(char);
+      if (normalized.char) {
+        // Space不要なお題でうっかりSpaceを押してもスクロールや余計な誤爆をさせない
+        // （お題にスペースが含まれる場合はそのまま判定へ通す）
+        if (
+          normalized.char === ' ' &&
+          !typingState.reading.includes(' ')
+        ) {
+          return;
+        }
+        handleCharInput(normalized.char);
       }
     };
 
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleCharInput, onExit]);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, [handleCharInput, onExit, typingState.reading]);
 
   const guide = useMemo(() => getTypingGuide(typingState), [typingState]);
   const progressPercent = Math.round((questionIndex / prompts.length) * 100);
@@ -638,8 +638,10 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
           <div className="hud-left">
             <button
               type="button"
+              tabIndex={-1}
               className="hud-btn"
-              onClick={() => {
+              onClick={(e) => {
+                e.currentTarget.blur();
                 soundEngine.playTap();
                 onExit();
               }}
@@ -682,8 +684,12 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
 
             <button
               type="button"
+              tabIndex={-1}
               className="hud-btn sound-mode-btn"
-              onClick={toggleSoundType}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                toggleSoundType();
+              }}
               title="せいかい音をきりかえ（タイピング音 / 射撃音）"
             >
               {settings.keySoundType === 'laser' ? (
@@ -710,8 +716,12 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
 
             <button
               type="button"
+              tabIndex={-1}
               className="hud-icon-btn"
-              onClick={handleRestart}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                handleRestart();
+              }}
               aria-label="やりなおす"
               title="さいしょから やりなおす"
             >
@@ -815,8 +825,12 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
                 {settings.guideMode === 'off' && !peekHint && (
                   <button
                     type="button"
+                    tabIndex={-1}
                     className="plate-mini-btn"
-                    onClick={() => setPeekHint(true)}
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      setPeekHint(true);
+                    }}
                   >
                     <Lightbulb size={14} />
                     <span>ヒント</span>
@@ -825,8 +839,12 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
                 {!isFingerFirstStage && (
                   <button
                     type="button"
+                    tabIndex={-1}
                     className="plate-mini-icon"
-                    onClick={() => speakJapanese(currentPrompt.display, true)}
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      speakJapanese(currentPrompt.display, true);
+                    }}
                     aria-label="ことばを きく"
                     title="ことばを きく"
                   >
