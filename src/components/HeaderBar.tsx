@@ -1,11 +1,23 @@
 import React from 'react';
-import { Settings, Volume2, VolumeX, Coins, Users } from 'lucide-react';
+import {
+  Settings,
+  Volume2,
+  VolumeX,
+  Coins,
+  Users,
+  Compass,
+  Trophy,
+} from 'lucide-react';
 import type { PlayerAccount } from '../types/account';
 import { EXTERNAL_PROVIDERS } from '../services/accountBridge';
+
+export type HomeTab = 'adventure' | 'collection';
 
 interface HeaderBarProps {
   account: PlayerAccount;
   soundEnabled: boolean;
+  homeTab?: HomeTab;
+  onChangeHomeTab?: (tab: HomeTab) => void;
   onToggleSound: () => void;
   onOpenAccountModal: () => void;
   onOpenSettingsModal: () => void;
@@ -16,6 +28,8 @@ interface HeaderBarProps {
 export const HeaderBar: React.FC<HeaderBarProps> = ({
   account,
   soundEnabled,
+  homeTab,
+  onChangeHomeTab,
   onToggleSound,
   onOpenAccountModal,
   onOpenSettingsModal,
@@ -36,10 +50,40 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           onClick={showHomeLogoClick ? onGoHome : undefined}
           disabled={!showHomeLogoClick}
         >
-          <span className="brand-icon" aria-hidden="true">⌨️</span>
+          <span className="brand-mark" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 36 36">
+              <rect width="36" height="36" rx="10" fill="#ff6b2c" />
+              <rect x="6" y="10" width="24" height="16" rx="4" fill="#ffffff" />
+              <rect x="9" y="13" width="4" height="4" rx="1" fill="#fbbf24" />
+              <rect x="15" y="13" width="4" height="4" rx="1" fill="#38bdf8" />
+              <rect x="21" y="13" width="6" height="4" rx="1" fill="#4ade80" />
+              <rect x="11" y="19" width="14" height="4" rx="1.5" fill="#ff6b2c" />
+            </svg>
+          </span>
           <span className="brand-title">わくわくタイピング</span>
         </button>
       </div>
+
+      {homeTab && onChangeHomeTab && (
+        <nav className="header-nav" aria-label="メインナビゲーション">
+          <button
+            type="button"
+            className={`header-nav-btn ${homeTab === 'adventure' ? 'is-active' : ''}`}
+            onClick={() => onChangeHomeTab('adventure')}
+          >
+            <Compass size={17} />
+            <span>ぼうけん</span>
+          </button>
+          <button
+            type="button"
+            className={`header-nav-btn ${homeTab === 'collection' ? 'is-active' : ''}`}
+            onClick={() => onChangeHomeTab('collection')}
+          >
+            <Trophy size={17} />
+            <span>なかま・きろく</span>
+          </button>
+        </nav>
+      )}
 
       <div className="header-right">
         <button
@@ -59,17 +103,20 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
             {isLinked && (
               <span
                 className="account-link-pill"
-                style={{ backgroundColor: `${providerMeta.accentColor}22`, color: providerMeta.accentColor }}
+                style={{
+                  backgroundColor: `${providerMeta.accentColor}20`,
+                  color: providerMeta.accentColor,
+                }}
               >
-                {providerMeta.emoji} {providerMeta.shortLabel}
+                {providerMeta.shortLabel}
               </span>
             )}
           </span>
-          <Users size={16} className="chip-chevron" />
+          <Users size={15} className="chip-chevron" />
         </button>
 
         <div className="points-pill" title="タイピングでためたポイント">
-          <Coins size={18} className="points-icon" />
+          <Coins size={17} className="points-icon" />
           <span className="points-value">{account.totalPoints}</span>
           <span className="points-unit">pt</span>
         </div>
@@ -81,7 +128,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           aria-label={soundEnabled ? 'おとを けす' : 'おとを だす'}
           title={soundEnabled ? 'おと ON' : 'おと OFF'}
         >
-          {soundEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
+          {soundEnabled ? <Volume2 size={19} /> : <VolumeX size={19} />}
         </button>
 
         <button
@@ -91,7 +138,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           aria-label="せってい・れんけい"
           title="おとなよう せってい・れんけい"
         >
-          <Settings size={20} />
+          <Settings size={19} />
         </button>
       </div>
     </header>

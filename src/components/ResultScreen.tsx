@@ -12,6 +12,7 @@ import {
 import type { LevelStage, SessionResult } from '../types/game';
 import type { BadgeDefinition } from '../services/storage';
 import { getAreaMeta, type CompanionDef } from '../data/adventure';
+import { CharacterArt, TreasureChestArt } from './GameArt';
 import { ConfettiOverlay } from './ConfettiOverlay';
 import { soundEngine } from '../engine/sound';
 
@@ -44,7 +45,6 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
     setTreasureOpened(true);
   };
 
-  // Enterキー：宝箱未開封なら開ける、開封済みならつぎの島へ
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -66,10 +66,10 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
   const headline =
     result.stars === 3
-      ? 'ボス げきは！ パーフェクト！！'
+      ? 'パーフェクト クリア！'
       : result.stars === 2
-        ? 'ボスを たおした！ じょうず！！'
-        : 'エリア クリア おめでとう！';
+        ? 'ボスを たおした！'
+        : 'エリア クリア！';
 
   return (
     <div className="result-screen">
@@ -77,49 +77,47 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
 
       <div className="result-card">
         <div className="result-stage-tag">
-          {area.terrainEmoji} エリア{result.levelNumber} {area.areaName}
-          {result.isNewBest && <span className="new-best-pill">NEW BEST!</span>}
+          Lv.{result.levelNumber} {area.areaName}
+          {result.isNewBest && <span className="new-best-pill">NEW BEST</span>}
         </div>
 
         <h1 className="result-headline">{headline}</h1>
 
-        {/* 宝箱ステップ（タップでパカッと開く！） */}
         {!treasureOpened ? (
           <div className="treasure-stage">
             <p className="treasure-lead">
-              {area.boss.emoji} {area.boss.name} が たからばこを おとしたよ！
+              {area.boss.name} が たからばこを おとしたよ！
             </p>
             <button
               type="button"
               className="treasure-chest-btn"
               onClick={openTreasure}
             >
-              <span className="treasure-chest-emoji" aria-hidden="true">
-                {area.treasureEmoji}
-              </span>
+              <TreasureChestArt opened={false} size={118} />
               <span className="treasure-chest-label">
-                タップして {area.treasureName} を あけよう！
+                タップして {area.treasureName} を あける！
               </span>
             </button>
           </div>
         ) : (
           <>
-            {/* ほし3つアニメーション */}
-            <div className="result-stars" aria-label={`ほし ${result.stars}こ`}>
-              {[1, 2, 3].map((n) => (
-                <div
-                  key={n}
-                  className={`result-star-wrap ${n <= result.stars ? 'is-earned' : ''}`}
-                  style={{ animationDelay: `${n * 0.14}s` }}
-                >
-                  <Star size={50} className="result-star-svg" />
-                </div>
-              ))}
+            <div className="result-top-visual">
+              <TreasureChestArt opened size={86} />
+              <div className="result-stars" aria-label={`ほし ${result.stars}こ`}>
+                {[1, 2, 3].map((n) => (
+                  <div
+                    key={n}
+                    className={`result-star-wrap ${n <= result.stars ? 'is-earned' : ''}`}
+                    style={{ animationDelay: `${n * 0.14}s` }}
+                  >
+                    <Star size={46} className="result-star-svg" />
+                  </div>
+                ))}
+              </div>
             </div>
 
-            {/* ポイント獲得ハイライト */}
             <div className="result-points-banner">
-              <Coins size={28} />
+              <Coins size={26} />
               <div>
                 <div className="result-points-num">
                   +{result.earnedPoints} ポイント ゲット！
@@ -130,18 +128,17 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               </div>
             </div>
 
-            {/* 新しいなかま獲得演出 */}
             {newlyUnlockedCompanion && (
               <div
                 className="new-companion-box"
                 style={{ borderColor: newlyUnlockedCompanion.color }}
               >
-                <div className="new-companion-emoji">
-                  {newlyUnlockedCompanion.emoji}
+                <div className="new-companion-art">
+                  <CharacterArt artId={newlyUnlockedCompanion.artId} size={66} />
                 </div>
                 <div className="new-companion-info">
                   <div className="new-companion-kicker">
-                    🐾 あたらしい なかまが くわわった！
+                    あたらしい なかまが くわわった！
                   </div>
                   <div className="new-companion-name">
                     {newlyUnlockedCompanion.name}
@@ -154,35 +151,29 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               </div>
             )}
 
-            {/* メトリクス3枚 */}
             <div className="result-metrics">
               <div className="metric-tile">
-                <Target size={22} className="metric-icon green" />
+                <Target size={20} className="metric-icon green" />
                 <div className="metric-val">{result.accuracy}%</div>
                 <div className="metric-label">せいかくりつ</div>
               </div>
-
               <div className="metric-tile">
-                <Timer size={22} className="metric-icon sky" />
+                <Timer size={20} className="metric-icon sky" />
                 <div className="metric-val">
                   {result.elapsedSec.toFixed(1)}びょう
                 </div>
-                <div className="metric-label">かかった じかん</div>
+                <div className="metric-label">タイム</div>
               </div>
-
               <div className="metric-tile">
-                <Flame size={22} className="metric-icon orange" />
+                <Flame size={20} className="metric-icon orange" />
                 <div className="metric-val">{result.maxCombo}</div>
-                <div className="metric-label">さいだい コンボ</div>
+                <div className="metric-label">さいだいコンボ</div>
               </div>
             </div>
 
-            {/* 新規獲得バッジ */}
             {newlyUnlockedBadges.length > 0 && (
               <div className="new-badges-box">
-                <div className="new-badges-title">
-                  🏅 あたらしい バッジを ゲット！
-                </div>
+                <div className="new-badges-title">あたらしい バッジを ゲット！</div>
                 <div className="new-badges-list">
                   {newlyUnlockedBadges.map((b) => (
                     <div key={b.id} className="new-badge-chip">
@@ -194,7 +185,6 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               </div>
             )}
 
-            {/* アクションボタン */}
             <div className="result-actions">
               <button
                 type="button"
@@ -204,8 +194,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                   onGoHome();
                 }}
               >
-                <MapIcon size={20} />
-                <span>マップへ もどる</span>
+                <MapIcon size={18} />
+                <span>マップへ</span>
               </button>
 
               <button
@@ -216,7 +206,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                   onRetry();
                 }}
               >
-                <RotateCcw size={20} />
+                <RotateCcw size={18} />
                 <span>もういっかい</span>
               </button>
 
@@ -229,8 +219,8 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
                     onPlayNext();
                   }}
                 >
-                  <span>つぎの エリアへ！</span>
-                  <ArrowRight size={20} />
+                  <span>つぎの エリアへ</span>
+                  <ArrowRight size={18} />
                 </button>
               )}
             </div>

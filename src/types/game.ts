@@ -6,6 +6,8 @@ export type PlayMode = 'practice' | 'challenge';
 
 export type InputMode = 'direct' | 'romaji';
 
+export type KeySoundType = 'typing' | 'laser';
+
 export interface TypingPrompt {
   id: string;
   /** 表示テキスト（例: りんご / F / おさらをあらう） */
@@ -46,6 +48,7 @@ export interface TypingSettings {
   showFingerColors: boolean;
   showHandGuide: boolean;
   soundEnabled: boolean;
+  keySoundType: KeySoundType;
   speechEnabled: boolean;
   unlockAllLevels: boolean;
 }

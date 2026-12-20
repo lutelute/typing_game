@@ -10,6 +10,11 @@ interface VirtualKeyboardProps {
   onKeyPress: (key: string) => void;
 }
 
+/**
+ * 視認性最優先のクリーンキーボード
+ * - 通常キーは清潔な白＋下辺に繊細な指カラーラインのみ
+ * - 「次に押すべきキー」だけが鮮やかに光るため、初心者でも0.1秒で迷わず見つけられる
+ */
 export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
   nextKey,
   pressedKey,
@@ -37,26 +42,13 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
       aria-label="タッチタイピング キーボード"
     >
       {KEYBOARD_ROWS.map((row, rowIndex) => (
-        <div
-          key={rowIndex}
-          className={`kb-row kb-row-${rowIndex}`}
-        >
+        <div key={rowIndex} className={`kb-row kb-row-${rowIndex}`}>
           {row.map((keyDef) => {
             const finger = FINGER_META[keyDef.finger];
             const isNext =
               showGuideHighlight && normalizedNext === keyDef.code;
             const isPressed = normalizedPressed === keyDef.code;
             const isMiss = normalizedMiss === keyDef.code;
-
-            const style: React.CSSProperties = {};
-            if (isNext) {
-              style.backgroundColor = finger.color;
-              style.borderColor = finger.color;
-              style.color = '#ffffff';
-            } else if (showFingerColors) {
-              style.backgroundColor = finger.bgSoft;
-              style.borderColor = `${finger.color}55`;
-            }
 
             return (
               <button
@@ -73,7 +65,6 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                style={style}
                 onPointerDown={(e) => handlePointerDown(e, keyDef.code)}
                 aria-label={keyDef.label}
               >
@@ -83,6 +74,13 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                 )}
                 {keyDef.isBumpKey && (
                   <span className="kb-bump-bar" aria-hidden="true" />
+                )}
+                {showFingerColors && !isNext && (
+                  <span
+                    className="kb-finger-stripe"
+                    style={{ backgroundColor: finger.color }}
+                    aria-hidden="true"
+                  />
                 )}
               </button>
             );

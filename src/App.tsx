@@ -27,7 +27,7 @@ import {
   parseIncomingLinkFromSearch,
 } from './services/accountBridge';
 import { soundEngine } from './engine/sound';
-import { HeaderBar } from './components/HeaderBar';
+import { HeaderBar, type HomeTab } from './components/HeaderBar';
 import { HomeScreen } from './components/HomeScreen';
 import { PlayScreen } from './components/PlayScreen';
 import { ResultScreen } from './components/ResultScreen';
@@ -65,7 +65,14 @@ export const App: React.FC = () => {
   });
 
   const [playMode, setPlayMode] = useState<PlayMode>('practice');
-  const [view, setView] = useState<ViewState>({ kind: 'home' });
+  const [homeTab, setHomeTab] = useState<HomeTab>('adventure');
+  const [view, setView] = useState<ViewState>(() => {
+    const stageParam = new URLSearchParams(window.location.search).get('stage');
+    if (stageParam && LEVEL_STAGES.some((s) => s.id === stageParam)) {
+      return { kind: 'play', stageId: stageParam, runKey: Date.now() };
+    }
+    return { kind: 'home' };
+  });
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [settingsModalTab, setSettingsModalTab] = useState<'play' | 'link' | null>(
     null
@@ -83,10 +90,11 @@ export const App: React.FC = () => {
     saveAppState(appState);
   }, [appState]);
 
-  // 効果音設定を反映
+  // 効果音設定・打鍵音タイプを反映
   useEffect(() => {
     soundEngine.setEnabled(activeAccount.settings.soundEnabled);
-  }, [activeAccount.settings.soundEnabled]);
+    soundEngine.setKeySoundType(activeAccount.settings.keySoundType);
+  }, [activeAccount.settings.soundEnabled, activeAccount.settings.keySoundType]);
 
   // 外部引き継ぎトーストを数秒後に閉じる
   useEffect(() => {
@@ -229,6 +237,15 @@ export const App: React.FC = () => {
         <HeaderBar
           account={activeAccount}
           soundEnabled={activeAccount.settings.soundEnabled}
+          homeTab={view.kind === 'home' ? homeTab : undefined}
+          onChangeHomeTab={
+            view.kind === 'home'
+              ? (tab) => {
+                  soundEngine.playTap();
+                  setHomeTab(tab);
+                }
+              : undefined
+          }
           onToggleSound={() =>
             handleUpdateSettings({
               soundEnabled: !activeAccount.settings.soundEnabled,
@@ -256,6 +273,7 @@ export const App: React.FC = () => {
       {view.kind === 'home' && (
         <HomeScreen
           account={activeAccount}
+          activeTab={homeTab}
           playMode={playMode}
           onChangePlayMode={setPlayMode}
           onSelectStage={handleSelectStage}
@@ -274,9 +292,11 @@ export const App: React.FC = () => {
             activeAccount.stageRecords[currentStage.id]?.bestScore ?? 0
           }
           playerName={activeAccount.name}
-          playerAvatar={activeAccount.avatar}
           playerColor={activeAccount.color}
           companion={getCompanionById(activeAccount.selectedCompanionId)}
+          onChangeKeySoundType={(keySoundType) =>
+            handleUpdateSettings({ keySoundType })
+          }
           onComplete={handleCompleteStage}
           onExit={() => setView({ kind: 'home' })}
         />

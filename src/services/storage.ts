@@ -83,6 +83,7 @@ export function createDefaultSettings(): TypingSettings {
     showFingerColors: true,
     showHandGuide: true,
     soundEnabled: true,
+    keySoundType: 'typing',
     speechEnabled: false,
     unlockAllLevels: false,
   };

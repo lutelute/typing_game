@@ -1,7 +1,10 @@
+import type { CharacterArtId } from '../components/GameArt';
+
 export interface MonsterDef {
   id: string;
   name: string;
   emoji: string;
+  artId: CharacterArtId;
   isBoss?: boolean;
   quote: string;
 }
@@ -11,6 +14,7 @@ export interface CompanionDef {
   stageId: string;
   name: string;
   emoji: string;
+  artId: CharacterArtId;
   title: string;
   cheerQuote: string;
   color: string;
@@ -22,7 +26,6 @@ export interface AdventureAreaMeta {
   terrainEmoji: string;
   skyGradient: string;
   groundColor: string;
-  /** マップ上の座標（%ベース、左→右へジグザグに進む道） */
   mapX: number;
   mapY: number;
   minions: MonsterDef[];
@@ -37,18 +40,19 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     stageId: 'lv1-home',
     areaName: 'はじまりの むら',
     terrainEmoji: '🏡',
-    skyGradient: 'linear-gradient(180deg, #dff6ff 0%, #fff4dc 100%)',
+    skyGradient: 'linear-gradient(180deg, #dff4ff 0%, #f0fdf4 100%)',
     groundColor: '#86efac',
-    mapX: 11,
-    mapY: 74,
+    mapX: 14,
+    mapY: 75,
     minions: [
-      { id: 'm1-1', name: 'ぷにスライム', emoji: '🟢', quote: 'まずは F と J だよ！' },
-      { id: 'm1-2', name: 'ころころどんぐり', emoji: '🌰', quote: 'ゆっくり おしてみよう！' },
+      { id: 'm1-1', name: 'ぷにスライム', emoji: '🟢', artId: 'slime', quote: 'まずは F と J だよ！' },
+      { id: 'm1-2', name: 'ころころどんぐり', emoji: '🌰', artId: 'acorn', quote: 'ゆっくり おしてみよう！' },
     ],
     boss: {
       id: 'b1',
       name: 'キングぷにスラ',
-      emoji: '👑🟢',
+      emoji: '👑',
+      artId: 'slime-king',
       isBoss: true,
       quote: 'ホームポジションを みせてごらん！',
     },
@@ -57,6 +61,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       stageId: 'lv1-home',
       name: 'ぷにまる',
       emoji: '🟢',
+      artId: 'slime',
       title: 'むら一番の げんきスライム',
       cheerQuote: 'ぽよん！いいちょうしだよ！',
       color: '#22c55e',
@@ -68,18 +73,19 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     stageId: 'lv1-vowels',
     areaName: 'にじいろ そうげん',
     terrainEmoji: '🌈',
-    skyGradient: 'linear-gradient(180deg, #fef3c7 0%, #e0f2fe 100%)',
+    skyGradient: 'linear-gradient(180deg, #e0f2fe 0%, #fefce8 100%)',
     groundColor: '#a3e635',
     mapX: 25,
-    mapY: 36,
+    mapY: 42,
     minions: [
-      { id: 'm2-1', name: 'はなびらちょう', emoji: '🦋', quote: 'A I U E O で おどろう！' },
-      { id: 'm2-2', name: 'もこもこヒツジ', emoji: '🐑', quote: 'ふわ〜 じょうずだね！' },
+      { id: 'm2-1', name: 'はなびらちょう', emoji: '🦋', artId: 'butterfly', quote: 'A I U E O で おどろう！' },
+      { id: 'm2-2', name: 'もこもこヒツジ', emoji: '🐑', artId: 'sheep', quote: 'ふわ〜 じょうずだね！' },
     ],
     boss: {
       id: 'b2',
       name: 'ジャンボ ウサゴン',
       emoji: '🐰',
+      artId: 'rabbit',
       isBoss: true,
       quote: 'あいうえお の ちからを みせろ！',
     },
@@ -88,6 +94,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       stageId: 'lv1-vowels',
       name: 'ぴょんた',
       emoji: '🐰',
+      artId: 'rabbit',
       title: 'にじいろ草原の ウサギ',
       cheerQuote: 'ぴょんぴょん！つぎもいけるよ！',
       color: '#f59e0b',
@@ -99,18 +106,19 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     stageId: 'lv2-short-words',
     areaName: 'どうぶつの もり',
     terrainEmoji: '🌲',
-    skyGradient: 'linear-gradient(180deg, #d1fae5 0%, #fef9c3 100%)',
+    skyGradient: 'linear-gradient(180deg, #dcfce7 0%, #fef9c3 100%)',
     groundColor: '#4ade80',
-    mapX: 40,
-    mapY: 72,
+    mapX: 43,
+    mapY: 25,
     minions: [
-      { id: 'm3-1', name: 'いたずらキツネ', emoji: '🦊', quote: 'みじかい ことば わかるかな？' },
-      { id: 'm3-2', name: 'どんぐりリス', emoji: '🐿️', quote: 'カリカリ はやいね！' },
+      { id: 'm3-1', name: 'いたずらキツネ', emoji: '🦊', artId: 'fox', quote: 'みじかい ことば わかるかな？' },
+      { id: 'm3-2', name: 'どんぐりリス', emoji: '🐿️', artId: 'squirrel', quote: 'カリカリ はやいね！' },
     ],
     boss: {
       id: 'b3',
       name: 'もりぐま たいしょう',
       emoji: '🐻',
+      artId: 'bear',
       isBoss: true,
       quote: 'がおー！ことばの ちからで しょうぶだ！',
     },
@@ -119,6 +127,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       stageId: 'lv2-short-words',
       name: 'くまたん',
       emoji: '🐻',
+      artId: 'bear',
       title: 'もりのおだやか たいしょう',
       cheerQuote: 'がお〜！すごく じょうずだぞ！',
       color: '#10b981',
@@ -128,20 +137,21 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
   },
   'lv3-animals-food': {
     stageId: 'lv3-animals-food',
-    areaName: 'おいしい みなとまち',
+    areaName: 'おいしい みなと',
     terrainEmoji: '🌊',
-    skyGradient: 'linear-gradient(180deg, #bae6fd 0%, #fef3c7 100%)',
+    skyGradient: 'linear-gradient(180deg, #cdeeff 0%, #ecfeff 100%)',
     groundColor: '#38bdf8',
-    mapX: 54,
-    mapY: 32,
+    mapX: 55,
+    mapY: 54,
     minions: [
-      { id: 'm4-1', name: 'チョキチョキガニ', emoji: '🦀', quote: 'てんてん「゛」も つかうよ！' },
-      { id: 'm4-2', name: 'ぷかぷかフグ', emoji: '🐡', quote: 'のばす「ー」に きをつけて！' },
+      { id: 'm4-1', name: 'チョキチョキガニ', emoji: '🦀', artId: 'crab', quote: 'てんてん「゛」も つかうよ！' },
+      { id: 'm4-2', name: 'ぷかぷかフグ', emoji: '🐡', artId: 'puffer', quote: 'のばす「ー」に きをつけて！' },
     ],
     boss: {
       id: 'b4',
       name: 'ハラペコ クラーケン',
       emoji: '🐙',
+      artId: 'kraken',
       isBoss: true,
       quote: 'おいしい たべもの ぜんぶ うってみろ〜！',
     },
@@ -150,6 +160,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       stageId: 'lv3-animals-food',
       name: 'るるイルカ',
       emoji: '🐬',
+      artId: 'dolphin',
       title: 'うみの スピードスター',
       cheerQuote: 'きゅい〜ん！波にのってきたね！',
       color: '#0ea5e9',
@@ -161,18 +172,19 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     stageId: 'lv4-small-kana',
     areaName: 'きょうりゅう かざん',
     terrainEmoji: '🌋',
-    skyGradient: 'linear-gradient(180deg, #ede9fe 0%, #fed7aa 100%)',
+    skyGradient: 'linear-gradient(180deg, #ede9fe 0%, #ffedd5 100%)',
     groundColor: '#fb923c',
-    mapX: 67,
-    mapY: 70,
+    mapX: 44,
+    mapY: 80,
     minions: [
-      { id: 'm5-1', name: 'ちびトリケラ', emoji: '🦕', quote: 'ちいさい「っ」は 2かいおし！' },
-      { id: 'm5-2', name: 'メラメラほのお', emoji: '🔥', quote: '「きゃ・しゃ・ちゃ」いけるかな？' },
+      { id: 'm5-1', name: 'ちびトリケラ', emoji: '🦕', artId: 'tricera', quote: 'ちいさい「っ」は 2かいおし！' },
+      { id: 'm5-2', name: 'メラメラほのお', emoji: '🔥', artId: 'flame', quote: '「きゃ・しゃ・ちゃ」いけるかな？' },
     ],
     boss: {
       id: 'b5',
       name: 'マグマ ティラノ',
       emoji: '🦖',
+      artId: 'dino',
       isBoss: true,
       quote: 'グォォォ！かっこいい ことばで かかってこい！',
     },
@@ -181,6 +193,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       stageId: 'lv4-small-kana',
       name: 'ちびティラノ',
       emoji: '🦖',
+      artId: 'dino',
       title: 'かざんの つよつよきょうりゅう',
       cheerQuote: 'ガオッ！きみの タイピング さいきょう！',
       color: '#8b5cf6',
@@ -192,18 +205,19 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     stageId: 'lv5-otetsudai',
     areaName: 'おてつだい しんでん',
     terrainEmoji: '✨',
-    skyGradient: 'linear-gradient(180deg, #fce7f3 0%, #e0e7ff 100%)',
+    skyGradient: 'linear-gradient(180deg, #fce7f3 0%, #eef2ff 100%)',
     groundColor: '#f472b6',
-    mapX: 80,
-    mapY: 34,
+    mapX: 73,
+    mapY: 72,
     minions: [
-      { id: 'm6-1', name: 'ほこりオバケ', emoji: '☁️', quote: 'おてつだいパワーで ふきとばせ！' },
-      { id: 'm6-2', name: 'ちらかしコゾウ', emoji: '👾', quote: 'かたづけ できるかな〜？' },
+      { id: 'm6-1', name: 'ほこりオバケ', emoji: '☁️', artId: 'dust', quote: 'おてつだいパワーで ふきとばせ！' },
+      { id: 'm6-2', name: 'ちらかしコゾウ', emoji: '👾', artId: 'imp', quote: 'かたづけ できるかな〜？' },
     ],
     boss: {
       id: 'b6',
       name: 'ちらかし ゴースト',
       emoji: '👻',
+      artId: 'ghost',
       isBoss: true,
       quote: 'おてつだいの じゅもんで ピカピカにしてみろ〜！',
     },
@@ -212,6 +226,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       stageId: 'lv5-otetsudai',
       name: 'きらりん',
       emoji: '🌟',
+      artId: 'star',
       title: 'おてつだい しんでんの精霊',
       cheerQuote: 'キラキラ〜！ありがとうパワー まんたん！',
       color: '#ec4899',
@@ -223,18 +238,19 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     stageId: 'lv6-master',
     areaName: 'だいおうの しろ',
     terrainEmoji: '🏰',
-    skyGradient: 'linear-gradient(180deg, #fee2e2 0%, #fef3c7 100%)',
+    skyGradient: 'linear-gradient(180deg, #ffe4e6 0%, #fef3c7 100%)',
     groundColor: '#f87171',
-    mapX: 91,
-    mapY: 60,
+    mapX: 83,
+    mapY: 30,
     minions: [
-      { id: 'm7-1', name: 'しろの ばんにん', emoji: '🤖', quote: 'ながい ぶんしょう に ちょうせんだ！' },
-      { id: 'm7-2', name: 'いかずちナイト', emoji: '⚡', quote: 'ここまで きたとは やるな！' },
+      { id: 'm7-1', name: 'しろの ばんにん', emoji: '🤖', artId: 'knight', quote: 'ながい ぶんしょう に ちょうせんだ！' },
+      { id: 'm7-2', name: 'いかずちナイト', emoji: '⚡', artId: 'spark', quote: 'ここまで きたとは やるな！' },
     ],
     boss: {
       id: 'b7',
-      name: 'タイピング まおうドラゴン',
+      name: 'まおうドラゴン',
       emoji: '🐉',
+      artId: 'dragon',
       isBoss: true,
       quote: 'よくぞ きた ゆうしゃよ！さいごの たいけつだ！！',
     },
@@ -243,6 +259,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       stageId: 'lv6-master',
       name: 'チビドラ王',
       emoji: '🐉',
+      artId: 'dragon',
       title: 'でんせつの 黄金ドラゴン',
       cheerQuote: 'きみこそ でんせつの タイピングゆうしゃだ！',
       color: '#ef4444',
@@ -265,10 +282,6 @@ export function getCompanionById(id?: string): CompanionDef | null {
   return ALL_COMPANIONS.find((c) => c.id === id) ?? null;
 }
 
-/**
- * 現在の問題インデックスに応じて登場するモンスターを返す
- * 最後の2問（問題数が少ない場合は最後1問）でエリアボスが登場！
- */
 export function getEncounterForQuestion(
   stageId: string,
   questionIndex: number,

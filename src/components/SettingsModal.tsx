@@ -12,7 +12,12 @@ import type {
   ExternalProviderType,
   PlayerAccount,
 } from '../types/account';
-import type { GuideMode, RomajiStyle, TypingSettings } from '../types/game';
+import type {
+  GuideMode,
+  KeySoundType,
+  RomajiStyle,
+  TypingSettings,
+} from '../types/game';
 import {
   buildOutgoingPointsPayload,
   buildReturnUrlWithPoints,
@@ -206,6 +211,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="button"
                       className={`seg-btn ${settings.romajiStyle === opt.id ? 'is-selected' : ''}`}
                       onClick={() => onUpdateSettings({ romajiStyle: opt.id })}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* せいかい音のタイプ */}
+              <div className="setting-group">
+                <div className="setting-label">
+                  <strong>せいかいキーの おと</strong>
+                  <span>いつも同じリズムで うちやすい音を選べます</span>
+                </div>
+                <div className="segmented-control">
+                  {(
+                    [
+                      { id: 'typing', label: 'タイピング音（カチッ）' },
+                      { id: 'laser', label: '射撃音（ピシュッ！）' },
+                    ] as Array<{ id: KeySoundType; label: string }>
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`seg-btn ${settings.keySoundType === opt.id ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        soundEngine.unlock();
+                        soundEngine.setKeySoundType(opt.id);
+                        soundEngine.playKeyHit();
+                        onUpdateSettings({ keySoundType: opt.id });
+                      }}
                     >
                       {opt.label}
                     </button>

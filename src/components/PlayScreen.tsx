@@ -7,8 +7,11 @@ import {
   Timer,
   Volume2,
   Keyboard,
+  Crosshair,
+  Zap,
 } from 'lucide-react';
 import type {
+  KeySoundType,
   LevelStage,
   PlayMode,
   SessionResult,
@@ -27,7 +30,7 @@ import {
 } from '../engine/romaji';
 import { buildSessionResult } from '../engine/scoring';
 import { soundEngine, speakJapanese } from '../engine/sound';
-import { BattleArena, type BattleFeedback } from './BattleArena';
+import { CharacterArt, HeroArt } from './GameArt';
 import { HandGuide } from './HandGuide';
 import { VirtualKeyboard } from './VirtualKeyboard';
 
@@ -37,14 +40,19 @@ interface PlayScreenProps {
   settings: TypingSettings;
   previousBestScore: number;
   playerName: string;
-  playerAvatar: string;
   playerColor: string;
   companion: CompanionDef | null;
+  onChangeKeySoundType: (type: KeySoundType) => void;
   onComplete: (result: SessionResult) => void;
   onExit: () => void;
 }
 
-const ATTACK_WORDS = ['アタック！', 'ナイスヒット！', 'すごい！', 'バッチリ！', 'きまった！'];
+interface BattleToast {
+  id: number;
+  kind: 'hit' | 'special' | 'boss';
+  damage?: number;
+  label: string;
+}
 
 function extractKeyFromKeyboardEvent(e: KeyboardEvent): {
   char: string | null;
@@ -80,9 +88,9 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
   settings,
   previousBestScore,
   playerName,
-  playerAvatar,
   playerColor,
   companion,
+  onChangeKeySoundType,
   onComplete,
   onExit,
 }) => {
@@ -99,7 +107,6 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     )
   );
 
-  // メトリクス
   const [correctKeys, setCorrectKeys] = useState(0);
   const [missKeys, setMissKeys] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -107,23 +114,19 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
 
-  // ビジュアル・バトル演出
   const [pressedKey, setPressedKey] = useState<string | null>(null);
   const [missKey, setMissKey] = useState<string | null>(null);
   const [shakeCard, setShakeCard] = useState(false);
-  const [sparkCounter, setSparkCounter] = useState(0);
-  const [battleFeedback, setBattleFeedback] = useState<BattleFeedback | null>(
-    null
-  );
+  const [shotCounter, setShotCounter] = useState(0);
+  const [battleToast, setBattleToast] = useState<BattleToast | null>(null);
   const [defeatedVisual, setDefeatedVisual] = useState(false);
   const [imeNotice, setImeNotice] = useState(false);
   const [peekHint, setPeekHint] = useState(false);
-  const [usingPhysicalKb, setUsingPhysicalKb] = useState(false);
 
   const isFinishingRef = useRef(false);
   const feedbackTimerRef = useRef<number | null>(null);
   const missTimerRef = useRef<number | null>(null);
-  const calloutTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const bossAnnouncedRef = useRef(false);
 
   const currentPrompt = prompts[questionIndex];
@@ -132,7 +135,6 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     [stage.id, questionIndex, prompts.length]
   );
 
-  // 現在のモンスターのHP残量（%）を計算
   const monsterHpPercent = useMemo(() => {
     if (defeatedVisual) return 0;
     const bossStart = Math.max(1, prompts.length - 2);
@@ -149,7 +151,6 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     }
 
     const doneInPhase = questionIndex - phaseStart;
-    // 入力中の進捗も少しHPバーに反映して気持ちよく減らす
     const wordFraction =
       typingState.reading.length > 0
         ? (typingState.kanaIndex / typingState.reading.length) * 0.45
@@ -161,37 +162,30 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     return Math.round(ratioLeft * 100);
   }, [defeatedVisual, prompts.length, questionIndex, typingState]);
 
-  // ボスフェーズ突入時のアラート
   useEffect(() => {
     if (encounter.isBossPhase && !bossAnnouncedRef.current) {
       bossAnnouncedRef.current = true;
       soundEngine.playBossAlert();
-      setBattleFeedback({
+      setBattleToast({
         id: Date.now(),
-        kind: 'boss-alert',
-        label: `⚠️ ボス ${encounter.monster.name} が あらわれた！`,
+        kind: 'boss',
+        label: `BOSS ${encounter.monster.name} しゅつげん！`,
       });
-      if (calloutTimerRef.current) window.clearTimeout(calloutTimerRef.current);
-      calloutTimerRef.current = window.setTimeout(
-        () => setBattleFeedback(null),
-        1400
-      );
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = window.setTimeout(() => setBattleToast(null), 1400);
     }
   }, [encounter.isBossPhase, encounter.monster.name]);
 
-  // ローマ字設定の変更をプレイ中にも即時反映
   useEffect(() => {
     setTypingState((prev) => updateTypingStyle(prev, settings.romajiStyle));
   }, [settings.romajiStyle]);
 
-  // 読み上げ
   useEffect(() => {
     if (currentPrompt && settings.speechEnabled) {
       speakJapanese(currentPrompt.display, true);
     }
   }, [currentPrompt, settings.speechEnabled]);
 
-  // 経過時間タイマー
   useEffect(() => {
     if (startedAt === null) return;
     const interval = window.setInterval(() => {
@@ -204,7 +198,7 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     return () => {
       if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);
       if (missTimerRef.current) window.clearTimeout(missTimerRef.current);
-      if (calloutTimerRef.current) window.clearTimeout(calloutTimerRef.current);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
 
@@ -229,7 +223,7 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     setMaxCombo(0);
     setStartedAt(null);
     setElapsedSec(0);
-    setBattleFeedback(null);
+    setBattleToast(null);
     setDefeatedVisual(false);
     setPeekHint(false);
   }, [stage, settings.romajiStyle]);
@@ -247,7 +241,7 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
 
       setPressedKey(char);
       if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);
-      feedbackTimerRef.current = window.setTimeout(() => setPressedKey(null), 130);
+      feedbackTimerRef.current = window.setTimeout(() => setPressedKey(null), 110);
 
       const res = processKeyInput(typingState, char);
 
@@ -261,25 +255,28 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
         setCombo(nextCombo);
         setMaxCombo(nextMaxCombo);
         setMissKey(null);
-        setSparkCounter((c) => c + 1);
+        setShotCounter((c) => c + 1);
+
+        // 毎回同じ気持ちいい打鍵音または射撃音！
+        soundEngine.playKeyHit();
 
         const isSpecialTrigger = nextCombo > 0 && nextCombo % 10 === 0;
 
         if (res.wordCompleted) {
           const isLastQuestion = questionIndex + 1 >= prompts.length;
           const damage = isSpecialTrigger
-            ? 55 + Math.min(40, nextCombo)
-            : 22 + Math.min(20, nextCombo);
+            ? 55 + Math.min(35, nextCombo)
+            : 24 + Math.min(18, nextCombo);
 
           if (isLastQuestion) {
             isFinishingRef.current = true;
             setDefeatedVisual(true);
             soundEngine.playSpecialSkill();
-            setBattleFeedback({
+            setBattleToast({
               id: now,
               kind: 'special',
               damage: damage + 30,
-              label: `👑 ${encounter.monster.name} を たおした！！`,
+              label: `${encounter.monster.name} を たおした！`,
             });
             const finalElapsed = Math.max(
               0.5,
@@ -298,32 +295,29 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
             window.setTimeout(() => {
               soundEngine.playStageClear();
               onComplete(result);
-            }, 680);
+            }, 620);
           } else {
             if (isSpecialTrigger) {
               soundEngine.playSpecialSkill();
-              setBattleFeedback({
+              setBattleToast({
                 id: now,
                 kind: 'special',
                 damage,
-                label: '🔥 ひっさつ！タイピングスパーク！',
+                label: 'ひっさつ！タイピングスパーク！',
               });
             } else {
-              soundEngine.playAttack();
               soundEngine.playWordClear();
-              setBattleFeedback({
+              setBattleToast({
                 id: now,
                 kind: 'hit',
                 damage,
-                label: ATTACK_WORDS[questionIndex % ATTACK_WORDS.length],
+                label: 'ナイスヒット！',
               });
             }
-            if (calloutTimerRef.current) {
-              window.clearTimeout(calloutTimerRef.current);
-            }
-            calloutTimerRef.current = window.setTimeout(
-              () => setBattleFeedback(null),
-              850
+            if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+            toastTimerRef.current = window.setTimeout(
+              () => setBattleToast(null),
+              760
             );
 
             const nextIdx = questionIndex + 1;
@@ -340,21 +334,17 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
           }
         } else if (isSpecialTrigger) {
           soundEngine.playSpecialSkill();
-          setBattleFeedback({
+          setBattleToast({
             id: now,
             kind: 'special',
-            damage: 35,
-            label: `⚡ ${nextCombo}コンボ ひっさつヒット！`,
+            damage: 32,
+            label: `${nextCombo}コンボ ひっさつ！`,
           });
-          if (calloutTimerRef.current) {
-            window.clearTimeout(calloutTimerRef.current);
-          }
-          calloutTimerRef.current = window.setTimeout(
-            () => setBattleFeedback(null),
-            850
+          if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+          toastTimerRef.current = window.setTimeout(
+            () => setBattleToast(null),
+            760
           );
-        } else {
-          soundEngine.playKeyHit(nextCombo);
         }
       } else {
         soundEngine.playMiss();
@@ -366,7 +356,7 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
         missTimerRef.current = window.setTimeout(() => {
           setMissKey(null);
           setShakeCard(false);
-        }, 260);
+        }, 220);
       }
     },
     [
@@ -388,7 +378,6 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
     ]
   );
 
-  // 外付けキーボード入力
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -406,7 +395,6 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
 
       if (char) {
         e.preventDefault();
-        setUsingPhysicalKb(true);
         handleCharInput(char);
       }
     };
@@ -424,245 +412,332 @@ export const PlayScreen: React.FC<PlayScreenProps> = ({
 
   const romajiNextChar = guide.remainingRomaji[0] ?? '';
   const romajiRest = guide.remainingRomaji.slice(1);
+  const isAttacking = battleToast?.kind === 'hit' || battleToast?.kind === 'special';
+
+  const toggleSoundType = () => {
+    const next: KeySoundType =
+      settings.keySoundType === 'typing' ? 'laser' : 'typing';
+    soundEngine.unlock();
+    soundEngine.setKeySoundType(next);
+    onChangeKeySoundType(next);
+    soundEngine.playKeyHit();
+  };
 
   return (
-    <div className="play-screen">
-      {/* 上部ステータスバー */}
-      <div className="play-topbar">
-        <div className="play-topbar-left">
-          <button
-            type="button"
-            className="pill-action-btn"
-            onClick={() => {
-              soundEngine.playTap();
-              onExit();
-            }}
-          >
-            <ArrowLeft size={18} />
-            <span>マップへ</span>
-          </button>
+    <div className="play-viewport">
+      {/* 上ゾーン：バトル風景＋タイピングお題の一体型ステージ */}
+      <section
+        className={`stage-canvas ${encounter.isBossPhase ? 'is-boss-stage' : ''}`}
+        style={{ background: area.skyGradient }}
+      >
+        {/* 空のふんわり雲 & 大地シルエット */}
+        <svg
+          className="stage-sky-clouds"
+          viewBox="0 0 1000 180"
+          preserveAspectRatio="xMidYMin slice"
+          aria-hidden="true"
+        >
+          <g fill="rgba(255,255,255,0.58)">
+            <rect x="70" y="64" width="84" height="24" rx="12" />
+            <circle cx="96" cy="64" r="18" />
+            <circle cx="124" cy="58" r="22" />
 
-          <div
-            className="stage-mini-badge"
-            style={{ backgroundColor: stage.accentColor, color: stage.themeColor }}
-          >
-            <span>{area.terrainEmoji}</span>
-            <span>
+            <rect x="810" y="56" width="90" height="26" rx="13" />
+            <circle cx="838" cy="56" r="19" />
+            <circle cx="868" cy="50" r="23" />
+          </g>
+        </svg>
+        <div
+          className="stage-ground-hill"
+          style={{ backgroundColor: `${area.groundColor}66` }}
+          aria-hidden="true"
+        />
+
+        {/* 上部フロストHUD */}
+        <header className="stage-hud">
+          <div className="hud-left">
+            <button
+              type="button"
+              className="hud-btn"
+              onClick={() => {
+                soundEngine.playTap();
+                onExit();
+              }}
+            >
+              <ArrowLeft size={16} />
+              <span>マップ</span>
+            </button>
+            <span className="hud-area-label">
               Lv.{stage.levelNumber} {area.areaName}
             </span>
           </div>
-        </div>
 
-        <div className="play-progress-wrap">
-          <div className="play-progress-track">
-            <div
-              className="play-progress-fill"
-              style={{
-                width: `${progressPercent}%`,
-                backgroundColor: stage.themeColor,
-              }}
-            />
-          </div>
-          <span className="play-progress-label">
-            {questionIndex + 1} / {prompts.length}
-          </span>
-        </div>
-
-        <div className="play-topbar-right">
-          {combo >= 3 && (
-            <div className="combo-pill">
-              <Flame size={16} />
-              <span>{combo} コンボ</span>
+          <div className="hud-progress">
+            <div className="hud-progress-track">
+              <div
+                className="hud-progress-fill"
+                style={{
+                  width: `${progressPercent}%`,
+                  backgroundColor: stage.themeColor,
+                }}
+              />
             </div>
-          )}
-
-          <div className="timer-pill">
-            <Timer size={16} />
-            <span>
-              {playMode === 'challenge'
-                ? `${Math.floor(elapsedSec)}びょう / ${stage.targetSeconds}びょう`
-                : startedAt
-                  ? `${Math.floor(elapsedSec)}びょう`
-                  : 'のんびり'}
+            <span className="hud-progress-num">
+              {questionIndex + 1}/{prompts.length}
             </span>
           </div>
 
-          <button
-            type="button"
-            className="icon-circle-btn small"
-            onClick={handleRestart}
-            title="さいしょから やりなおす"
-            aria-label="さいしょから やりなおす"
-          >
-            <RotateCcw size={18} />
-          </button>
-        </div>
-      </div>
-
-      {/* IME注意バナー */}
-      {imeNotice && (
-        <div className="ime-banner" role="status">
-          <Keyboard size={18} />
-          <span>
-            キーボードの <strong>「英数 / ABC」</strong> をおすと、もっと スムーズに うてるよ！
-          </span>
-        </div>
-      )}
-
-      {/* バトルアリーナ */}
-      <BattleArena
-        area={area}
-        playerName={playerName}
-        playerAvatar={playerAvatar}
-        playerColor={playerColor}
-        companion={companion}
-        monster={encounter.monster}
-        isBossPhase={encounter.isBossPhase}
-        waveNumber={encounter.waveNumber}
-        totalWaves={encounter.totalWaves}
-        monsterHpPercent={monsterHpPercent}
-        specialGaugePercent={specialGaugePercent}
-        sparkCounter={sparkCounter}
-        feedback={battleFeedback}
-        isMissFlash={shakeCard}
-      />
-
-      {/* 問題カード */}
-      <main className="play-stage-area">
-        <div
-          className={`prompt-card compact-battle ${shakeCard ? 'is-shaking' : ''}`}
-          style={{ borderColor: `${stage.themeColor}66` }}
-        >
-          <div className="prompt-card-tools">
-            {settings.guideMode === 'off' && !peekHint && (
-              <button
-                type="button"
-                className="hint-toggle-btn"
-                onClick={() => setPeekHint(true)}
-              >
-                <Lightbulb size={16} />
-                <span>ヒント</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="speak-btn"
-              onClick={() => speakJapanese(currentPrompt.display, true)}
-              title="ことばを きく"
-              aria-label="ことばを きく"
-            >
-              <Volume2 size={18} />
-            </button>
-          </div>
-
-          <div className="prompt-headline-row">
-            <span className="prompt-emoji-inline" aria-hidden="true">
-              {currentPrompt.emoji}
-            </span>
-
-            <div className="prompt-word" aria-live="polite">
-              {stage.inputMode === 'direct' ? (
-                <span className="prompt-direct-word">
-                  <span className="kana-typed">
-                    {guide.typedKana.toUpperCase()}
-                  </span>
-                  <span className="kana-current">
-                    {guide.currentKana.toUpperCase()}
-                  </span>
-                  <span className="kana-remaining">
-                    {guide.remainingKana.toUpperCase()}
-                  </span>
-                </span>
-              ) : (
-                <>
-                  <span className="kana-typed">{guide.typedKana}</span>
-                  <span className="kana-current">{guide.currentKana}</span>
-                  <span className="kana-remaining">{guide.remainingKana}</span>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* ローマ字ガイド */}
-          <div className="romaji-display" aria-label="ローマ字ガイド">
-            <span className="romaji-typed">{guide.typedRomaji}</span>
-
-            {effectiveGuideMode === 'full' && (
-              <>
-                {romajiNextChar && (
-                  <span
-                    className="romaji-next"
-                    style={{
-                      backgroundColor: stage.accentColor,
-                      color: stage.themeColor,
-                      borderColor: stage.themeColor,
-                    }}
-                  >
-                    {romajiNextChar}
-                  </span>
-                )}
-                <span className="romaji-remaining">{romajiRest}</span>
-              </>
-            )}
-
-            {effectiveGuideMode === 'hint' && (
-              <>
-                {romajiNextChar && (
-                  <span
-                    className="romaji-next"
-                    style={{
-                      backgroundColor: stage.accentColor,
-                      color: stage.themeColor,
-                      borderColor: stage.themeColor,
-                    }}
-                  >
-                    {romajiNextChar}
-                  </span>
-                )}
-                <span className="romaji-masked">
-                  {'•'.repeat(romajiRest.length)}
-                </span>
-              </>
-            )}
-
-            {effectiveGuideMode === 'off' && (
-              <span className="romaji-masked">
-                {'•'.repeat(guide.remainingRomaji.length)}
+          <div className="hud-right">
+            {combo >= 3 && (
+              <span className="hud-combo">
+                <Flame size={14} /> {combo}
               </span>
             )}
+
+            <button
+              type="button"
+              className="hud-btn sound-mode-btn"
+              onClick={toggleSoundType}
+              title="せいかい音をきりかえ（タイピング音 / 射撃音）"
+            >
+              {settings.keySoundType === 'laser' ? (
+                <>
+                  <Crosshair size={14} />
+                  <span>射撃音</span>
+                </>
+              ) : (
+                <>
+                  <Keyboard size={14} />
+                  <span>タイプ音</span>
+                </>
+              )}
+            </button>
+
+            <span className="hud-timer">
+              <Timer size={14} />
+              {playMode === 'challenge'
+                ? `${Math.floor(elapsedSec)}s / ${stage.targetSeconds}s`
+                : startedAt
+                  ? `${Math.floor(elapsedSec)}s`
+                  : 'のんびり'}
+            </span>
+
+            <button
+              type="button"
+              className="hud-icon-btn"
+              onClick={handleRestart}
+              aria-label="やりなおす"
+              title="さいしょから やりなおす"
+            >
+              <RotateCcw size={16} />
+            </button>
+          </div>
+        </header>
+
+        {imeNotice && (
+          <div className="ime-floating-pill" role="status">
+            <Keyboard size={15} />
+            <span>キーボードの「英数 / ABC」をおすと もっと スムーズだよ</span>
+          </div>
+        )}
+
+        {/* ステージメイン3カラム（左：勇者 / 中央：お題 / 右：モンスター） */}
+        <div className="stage-battle-grid">
+          {/* 左：勇者＋おとも */}
+          <div className="actor-column hero-col">
+            <div className="actor-visual-pair">
+              <div
+                className={`actor-avatar-box ${isAttacking ? 'is-lunge' : ''} ${shakeCard ? 'is-wobble' : ''}`}
+              >
+                <HeroArt color={playerColor} size={96} />
+              </div>
+              {companion && (
+                <div
+                  className={`actor-companion-box ${isAttacking ? 'is-cheer' : ''}`}
+                  title={companion.name}
+                >
+                  <CharacterArt artId={companion.artId} size={46} />
+                </div>
+              )}
+            </div>
+            <div className="actor-meta-bar">
+              <span className="actor-name-tag">ゆうしゃ {playerName}</span>
+              <div className="mini-gauge" title="10コンボで ひっさつわざ">
+                <Zap size={12} className="mini-gauge-icon" />
+                <div className="mini-gauge-track">
+                  <div
+                    className="mini-gauge-fill"
+                    style={{ width: `${specialGaugePercent}%` }}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
-          {currentPrompt.hint ? (
-            <p className="prompt-hint-note">💡 {currentPrompt.hint}</p>
-          ) : !startedAt ? (
-            <p className="start-cue">
-              {usingPhysicalKb
-                ? `「${encounter.monster.quote}」 キーをおして こうげきスタート！`
-                : 'したの キーボードを タッチ または 外付けキーボードで こうげき！'}
-            </p>
-          ) : null}
+          {/* 中央：主役のお題＆ローマ字プレート */}
+          <div className="prompt-column">
+            {/* 射撃弾アニメーション */}
+            {shotCounter > 0 && (
+              <span
+                key={shotCounter}
+                className={`laser-bolt ${settings.keySoundType === 'laser' ? 'is-laser' : ''}`}
+                aria-hidden="true"
+              />
+            )}
+
+            {battleToast && (
+              <div
+                key={battleToast.id}
+                className={`stage-toast kind-${battleToast.kind}`}
+              >
+                {battleToast.label}
+              </div>
+            )}
+
+            <div className={`prompt-plate ${shakeCard ? 'is-shaking' : ''}`}>
+              <div className="prompt-plate-actions">
+                {settings.guideMode === 'off' && !peekHint && (
+                  <button
+                    type="button"
+                    className="plate-mini-btn"
+                    onClick={() => setPeekHint(true)}
+                  >
+                    <Lightbulb size={14} />
+                    <span>ヒント</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="plate-mini-icon"
+                  onClick={() => speakJapanese(currentPrompt.display, true)}
+                  aria-label="ことばを きく"
+                  title="ことばを きく"
+                >
+                  <Volume2 size={16} />
+                </button>
+              </div>
+
+              <div className="prompt-word-main" aria-live="polite">
+                {stage.inputMode === 'direct' ? (
+                  <span className="prompt-direct-word">
+                    <span className="kana-typed">
+                      {guide.typedKana.toUpperCase()}
+                    </span>
+                    <span className="kana-current">
+                      {guide.currentKana.toUpperCase()}
+                    </span>
+                    <span className="kana-remaining">
+                      {guide.remainingKana.toUpperCase()}
+                    </span>
+                  </span>
+                ) : (
+                  <>
+                    <span className="kana-typed">{guide.typedKana}</span>
+                    <span className="kana-current">{guide.currentKana}</span>
+                    <span className="kana-remaining">{guide.remainingKana}</span>
+                  </>
+                )}
+              </div>
+
+              <div className="romaji-line" aria-label="ローマ字ガイド">
+                <span className="romaji-typed">{guide.typedRomaji}</span>
+
+                {effectiveGuideMode === 'full' && (
+                  <>
+                    {romajiNextChar && (
+                      <span className="romaji-next-tile">{romajiNextChar}</span>
+                    )}
+                    <span className="romaji-remaining">{romajiRest}</span>
+                  </>
+                )}
+
+                {effectiveGuideMode === 'hint' && (
+                  <>
+                    {romajiNextChar && (
+                      <span className="romaji-next-tile">{romajiNextChar}</span>
+                    )}
+                    <span className="romaji-masked">
+                      {'•'.repeat(romajiRest.length)}
+                    </span>
+                  </>
+                )}
+
+                {effectiveGuideMode === 'off' && (
+                  <span className="romaji-masked">
+                    {'•'.repeat(guide.remainingRomaji.length)}
+                  </span>
+                )}
+              </div>
+
+              {currentPrompt.hint ? (
+                <div className="prompt-sub-hint">{currentPrompt.hint}</div>
+              ) : !startedAt ? (
+                <div className="prompt-sub-hint subtle">
+                  ひかっている キーを おすと こうげき スタート！
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {/* 右：モンスター / ボス */}
+          <div className="actor-column monster-col">
+            <div className="actor-meta-bar align-end">
+              <span className="actor-name-tag">
+                {encounter.isBossPhase && <em className="boss-chip">BOSS</em>}
+                {encounter.monster.name}
+              </span>
+              <div className="hp-meter">
+                <div className="hp-meter-track">
+                  <div
+                    className={`hp-meter-fill ${monsterHpPercent <= 30 ? 'is-low' : ''}`}
+                    style={{ width: `${monsterHpPercent}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="monster-stage-wrap">
+              {battleToast?.damage && (
+                <span
+                  key={`dmg-${battleToast.id}`}
+                  className={`damage-float ${battleToast.kind === 'special' ? 'is-crit' : ''}`}
+                >
+                  -{battleToast.damage}
+                </span>
+              )}
+              <div
+                className={`monster-visual-box ${encounter.isBossPhase ? 'is-boss' : ''} ${isAttacking ? 'is-hit' : ''}`}
+              >
+                <CharacterArt
+                  artId={encounter.monster.artId}
+                  size={encounter.isBossPhase ? 108 : 94}
+                />
+              </div>
+            </div>
+          </div>
         </div>
-      </main>
+      </section>
 
-      {/* 手・指ガイド */}
-      <HandGuide
-        nextKey={showKeyboardHighlight ? guide.nextKey : null}
-        visible={settings.showHandGuide && showKeyboardHighlight}
-      />
+      {/* 下ゾーン：スリム指ガイド＋清潔な3Dキーボード */}
+      <section className="keyboard-zone">
+        <HandGuide
+          nextKey={showKeyboardHighlight ? guide.nextKey : null}
+          visible={settings.showHandGuide && showKeyboardHighlight}
+        />
 
-      {/* iPadタッチ＆物理キー連動キーボード */}
-      {settings.showKeyboard && (
-        <section className="keyboard-dock">
-          <VirtualKeyboard
-            nextKey={guide.nextKey}
-            pressedKey={pressedKey}
-            missKey={missKey}
-            showGuideHighlight={showKeyboardHighlight}
-            showFingerColors={settings.showFingerColors}
-            onKeyPress={handleCharInput}
-          />
-        </section>
-      )}
+        {settings.showKeyboard && (
+          <div className="keyboard-tray">
+            <VirtualKeyboard
+              nextKey={guide.nextKey}
+              pressedKey={pressedKey}
+              missKey={missKey}
+              showGuideHighlight={showKeyboardHighlight}
+              showFingerColors={settings.showFingerColors}
+              onKeyPress={handleCharInput}
+            />
+          </div>
+        )}
+      </section>
     </div>
   );
 };

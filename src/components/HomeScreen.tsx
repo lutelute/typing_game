@@ -4,17 +4,17 @@ import {
   Coins,
   Link2,
   Lock,
-  Map as MapIcon,
-  LayoutGrid,
-  Play,
   Sparkles,
   Star,
+  Swords,
   Zap,
   Sprout,
   Heart,
+  Check,
 } from 'lucide-react';
 import type { LevelStage, PlayMode } from '../types/game';
 import type { PlayerAccount } from '../types/account';
+import type { HomeTab } from './HeaderBar';
 import { LEVEL_STAGES } from '../data/levels';
 import {
   ALL_COMPANIONS,
@@ -30,9 +30,11 @@ import { BADGE_DEFINITIONS, getTodayKey } from '../services/storage';
 import { EXTERNAL_PROVIDERS } from '../services/accountBridge';
 import { soundEngine } from '../engine/sound';
 import { AdventureMap } from './AdventureMap';
+import { CharacterArt, HeroArt } from './GameArt';
 
 interface HomeScreenProps {
   account: PlayerAccount;
+  activeTab: HomeTab;
   playMode: PlayMode;
   onChangePlayMode: (mode: PlayMode) => void;
   onSelectStage: (stage: LevelStage) => void;
@@ -42,6 +44,7 @@ interface HomeScreenProps {
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   account,
+  activeTab,
   playMode,
   onChangePlayMode,
   onSelectStage,
@@ -63,8 +66,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   }, [account.stageRecords, account.settings.unlockAllLevels]);
 
   const [selectedStageId, setSelectedStageId] = useState<string>(defaultStageId);
-  const [viewMode, setViewMode] = useState<'map' | 'grid'>('map');
   const [lockedMessage, setLockedMessage] = useState<string | null>(null);
+
+  const selectedStage =
+    LEVEL_STAGES.find((s) => s.id === selectedStageId) ?? LEVEL_STAGES[0];
+  const selectedIdx = LEVEL_STAGES.findIndex((s) => s.id === selectedStage.id);
+  const selectedUnlocked = isStageUnlocked(
+    selectedIdx,
+    LEVEL_STAGES,
+    account.stageRecords,
+    account.settings.unlockAllLevels
+  );
+  const selectedArea = getAreaMeta(selectedStage.id);
+  const selectedRecord = account.stageRecords[selectedStage.id];
+  const companionOwned = account.companions.includes(selectedArea.companion.id);
 
   const totalStars = getTotalStars(account.stageRecords);
   const maxStars = LEVEL_STAGES.length * 3;
@@ -73,53 +88,198 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const providerMeta = EXTERNAL_PROVIDERS[account.externalLink.provider];
   const activeCompanion = getCompanionById(account.selectedCompanionId);
 
-  const handleStageTap = (stage: LevelStage, unlocked: boolean) => {
+  const handleLaunch = (stage: LevelStage) => {
     soundEngine.unlock();
-    if (!unlocked) {
-      soundEngine.playMiss();
-      setLockedMessage(
-        `まずは エリア${stage.levelNumber - 1} を クリアしよう！（せってい から ぜんぶ ひらくことも できるよ）`
-      );
-      return;
-    }
     soundEngine.playTap();
     setLockedMessage(null);
     onSelectStage(stage);
   };
 
-  return (
-    <div className="home-screen">
-      {/* プレイヤー勇者のサマリーバナー */}
-      <section className="hero-banner">
-        <div className="hero-profile">
-          <div
-            className="hero-avatar"
-            style={{ backgroundColor: account.color }}
-          >
-            {account.avatar}
-            {activeCompanion && (
-              <span
-                className="hero-companion-badge"
-                title={`おとも：${activeCompanion.name}`}
-              >
-                {activeCompanion.emoji}
+  if (activeTab === 'adventure') {
+    return (
+      <main className="home-adventure-layout">
+        {/* 左ペイン：絵本風ワールドマップ */}
+        <section className="map-pane">
+          <div className="map-pane-top">
+            <div className="map-status-line">
+              <span className="rank-chip">
+                {rank.emoji} {rank.title}
               </span>
-            )}
-          </div>
-          <div>
-            <div className="hero-greeting">
-              ゆうしゃ <strong>{account.name}</strong> の ぼうけん！
-            </div>
-            <div className="hero-rank">
-              <span>{rank.emoji}</span>
-              <span>{rank.title}</span>
+              <span className="mini-stat-chip">
+                <Star size={14} className="star-filled" /> {totalStars}/{maxStars}
+              </span>
               {activeCompanion && (
-                <span className="hero-companion-tag">
-                  おとも：{activeCompanion.emoji} {activeCompanion.name}
+                <span className="mini-stat-chip companion">
+                  おとも：{activeCompanion.name}
                 </span>
               )}
+            </div>
+            <span className="romaji-pill-info">
+              {account.settings.romajiStyle === 'kunrei'
+                ? 'くんれいしき (si/ti)'
+                : 'ヘボンしき (shi/chi)'}
+            </span>
+          </div>
+
+          <AdventureMap
+            stages={LEVEL_STAGES}
+            records={account.stageRecords}
+            unlockAllLevels={account.settings.unlockAllLevels}
+            playerColor={account.color}
+            selectedStageId={selectedStage.id}
+            onSelectNode={(stage, unlocked) => {
+              soundEngine.unlock();
+              soundEngine.playTap();
+              setSelectedStageId(stage.id);
+              if (!unlocked) {
+                setLockedMessage(
+                  `まずは Lv.${stage.levelNumber - 1} をクリアしよう！（せっていから全開放もOK）`
+                );
+              } else {
+                setLockedMessage(null);
+              }
+            }}
+            onLaunchStage={handleLaunch}
+          />
+
+          {lockedMessage && (
+            <div className="locked-banner-inline" role="alert">
+              <Lock size={15} />
+              <span>{lockedMessage}</span>
+            </div>
+          )}
+        </section>
+
+        {/* 右ペイン：選んだ島のしゅつげきカード */}
+        <aside className="mission-pane">
+          <div
+            className="mission-hero-box"
+            style={{ background: selectedArea.skyGradient }}
+          >
+            <div className="mission-hero-tags">
+              <span
+                className="level-pill"
+                style={{
+                  backgroundColor: selectedUnlocked
+                    ? selectedStage.themeColor
+                    : '#64748b',
+                }}
+              >
+                Lv.{selectedStage.levelNumber}
+              </span>
+              <span className="mission-badge-tag">
+                {selectedStage.badgeLabel}
+              </span>
+              <span className="mission-pt-tag">+{selectedStage.basePoints}pt〜</span>
+            </div>
+
+            <div className="mission-boss-showcase">
+              <CharacterArt artId={selectedArea.boss.artId} size={96} />
+            </div>
+
+            <div className="mission-boss-caption">
+              ボス：{selectedArea.boss.name}
+            </div>
+          </div>
+
+          <div className="mission-body">
+            <div className="mission-title-group">
+              <h1 className="mission-area-title">{selectedArea.areaName}</h1>
+              <div className="mission-stage-sub">{selectedStage.title}</div>
+            </div>
+
+            <p className="mission-desc">{selectedStage.description}</p>
+
+            {/* クリア報酬プレビュー */}
+            <div className="mission-reward-row">
+              <div className="reward-mini-box">
+                <span className="reward-mini-label">ほし</span>
+                <div className="reward-mini-stars">
+                  {[1, 2, 3].map((n) => (
+                    <Star
+                      key={n}
+                      size={16}
+                      className={`star-svg ${n <= (selectedRecord?.bestStars ?? 0) ? 'is-earned' : ''}`}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="reward-mini-box">
+                <span className="reward-mini-label">なかま</span>
+                <span className="reward-mini-val">
+                  {companionOwned
+                    ? `${selectedArea.companion.name} ✓`
+                    : `${selectedArea.companion.name}`}
+                </span>
+              </div>
+            </div>
+
+            {/* モード切替 */}
+            <div className="mission-mode-switch" role="group" aria-label="あそびかた">
+              <button
+                type="button"
+                className={`mission-mode-btn ${playMode === 'practice' ? 'is-selected practice' : ''}`}
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playTap();
+                  onChangePlayMode('practice');
+                }}
+              >
+                <Sprout size={16} />
+                <span>のんびり</span>
+              </button>
+              <button
+                type="button"
+                className={`mission-mode-btn ${playMode === 'challenge' ? 'is-selected challenge' : ''}`}
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playTap();
+                  onChangePlayMode('challenge');
+                }}
+              >
+                <Zap size={16} />
+                <span>はやうち (+2pt)</span>
+              </button>
+            </div>
+
+            {/* 出発CTA */}
+            {selectedUnlocked ? (
+              <button
+                type="button"
+                className="launch-cta-btn"
+                style={{ backgroundColor: selectedStage.themeColor }}
+                onClick={() => handleLaunch(selectedStage)}
+              >
+                <Swords size={22} />
+                <span>ぼうけんに しゅっぱつ！</span>
+              </button>
+            ) : (
+              <div className="locked-cta-box">
+                <Lock size={18} />
+                <span>Lv.{selectedStage.levelNumber - 1} をクリアで かいほう</span>
+              </div>
+            )}
+          </div>
+        </aside>
+      </main>
+    );
+  }
+
+  // タブ2：なかま・きろく
+  return (
+    <main className="collection-screen">
+      {/* 勇者プロフィール */}
+      <section className="profile-summary-card">
+        <div className="profile-summary-left">
+          <div className="profile-art-wrap">
+            <HeroArt color={account.color} size={76} />
+          </div>
+          <div>
+            <div className="profile-name">ゆうしゃ {account.name}</div>
+            <div className="profile-rank-row">
+              <span>{rank.emoji} {rank.title}</span>
               {rank.nextPointsNeeded !== null && (
-                <span className="hero-next-rank">
+                <span className="muted-note">
                   （つぎまで あと {rank.nextPointsNeeded}pt）
                 </span>
               )}
@@ -127,251 +287,39 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
 
-        <div className="hero-stats">
-          <div className="stat-box">
-            <Star size={20} className="stat-icon star" />
+        <div className="profile-stats-row">
+          <div className="profile-stat">
+            <Star size={19} className="stat-icon star" />
             <div>
-              <div className="stat-num">
-                {totalStars}
-                <small>/{maxStars}</small>
-              </div>
-              <div className="stat-label">あつめた ほし</div>
+              <strong>{totalStars}/{maxStars}</strong>
+              <span>あつめた ほし</span>
             </div>
           </div>
-
-          <div className="stat-box">
-            <Coins size={20} className="stat-icon coin" />
+          <div className="profile-stat">
+            <Coins size={19} className="stat-icon coin" />
             <div>
-              <div className="stat-num">
-                {account.totalPoints}
-                <small>pt</small>
-              </div>
-              <div className="stat-label">ためた ポイント</div>
+              <strong>{account.totalPoints} pt</strong>
+              <span>ためた ポイント</span>
             </div>
           </div>
-
-          <div className="stat-box">
-            <Sparkles size={20} className="stat-icon sparkle" />
+          <div className="profile-stat">
+            <Sparkles size={19} className="stat-icon sparkle" />
             <div>
-              <div className="stat-num">
-                {todayClears}
-                <small>かい</small>
-              </div>
-              <div className="stat-label">きょうの ぼうけん</div>
+              <strong>{todayClears} かい</strong>
+              <span>きょうの ぼうけん</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* モード切替 */}
-      <section className="mode-selector" aria-label="あそびかた モード">
-        <button
-          type="button"
-          className={`mode-card ${playMode === 'practice' ? 'is-selected practice' : ''}`}
-          onClick={() => {
-            soundEngine.unlock();
-            soundEngine.playTap();
-            onChangePlayMode('practice');
-          }}
-        >
-          <div className="mode-icon">
-            <Sprout size={24} />
-          </div>
-          <div className="mode-body">
-            <div className="mode-title">のんびり ぼうけん</div>
-            <div className="mode-desc">
-              じかん せいげんなし！ゆっくり モンスターを たおそう
-            </div>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className={`mode-card ${playMode === 'challenge' ? 'is-selected challenge' : ''}`}
-          onClick={() => {
-            soundEngine.unlock();
-            soundEngine.playTap();
-            onChangePlayMode('challenge');
-          }}
-        >
-          <div className="mode-icon">
-            <Zap size={24} />
-          </div>
-          <div className="mode-body">
-            <div className="mode-title">はやうち バトル</div>
-            <div className="mode-desc">
-              スピード こうげき！ポイントも +2pt ボーナス！
-            </div>
-          </div>
-        </button>
-      </section>
-
-      {lockedMessage && (
-        <div className="locked-notice" role="alert">
-          🔒 {lockedMessage}
-        </div>
-      )}
-
-      {/* 冒険マップ / カード一覧 切替つきセクション */}
-      <section className="stages-section">
-        <div className="section-heading">
-          <div className="heading-with-toggle">
-            <h2>🗺️ ぼうけん ワールドマップ</h2>
-            <div className="view-switch">
-              <button
-                type="button"
-                className={`view-switch-btn ${viewMode === 'map' ? 'is-active' : ''}`}
-                onClick={() => {
-                  soundEngine.playTap();
-                  setViewMode('map');
-                }}
-              >
-                <MapIcon size={15} />
-                <span>マップ</span>
-              </button>
-              <button
-                type="button"
-                className={`view-switch-btn ${viewMode === 'grid' ? 'is-active' : ''}`}
-                onClick={() => {
-                  soundEngine.playTap();
-                  setViewMode('grid');
-                }}
-              >
-                <LayoutGrid size={15} />
-                <span>いちらん</span>
-              </button>
-            </div>
-          </div>
-          <span className="section-sub">
-            {account.settings.romajiStyle === 'kunrei'
-              ? 'ローマ字：くんれいしき（si / ti / tu）※ヘボンしきもOK'
-              : 'ローマ字：ヘボンしき（shi / chi / tsu）※くんれいしきもOK'}
-          </span>
-        </div>
-
-        {viewMode === 'map' ? (
-          <AdventureMap
-            stages={LEVEL_STAGES}
-            records={account.stageRecords}
-            unlockAllLevels={account.settings.unlockAllLevels}
-            playerAvatar={account.avatar}
-            playerColor={account.color}
-            selectedStageId={selectedStageId}
-            ownedCompanions={account.companions}
-            onSelectNode={(stage, unlocked) => {
-              soundEngine.unlock();
-              soundEngine.playTap();
-              setSelectedStageId(stage.id);
-              if (!unlocked) {
-                setLockedMessage(
-                  `エリア${stage.levelNumber} は まだ とじているよ。まずは エリア${stage.levelNumber - 1} を クリアしよう！`
-                );
-              } else {
-                setLockedMessage(null);
-              }
-            }}
-            onLaunchStage={(stage) => handleStageTap(stage, true)}
-          />
-        ) : (
-          <div className="stage-grid">
-            {LEVEL_STAGES.map((stage, idx) => {
-              const unlocked = isStageUnlocked(
-                idx,
-                LEVEL_STAGES,
-                account.stageRecords,
-                account.settings.unlockAllLevels
-              );
-              const record = account.stageRecords[stage.id];
-              const stars = record?.bestStars ?? 0;
-              const area = getAreaMeta(stage.id);
-
-              return (
-                <button
-                  key={stage.id}
-                  type="button"
-                  className={`stage-card ${unlocked ? '' : 'is-locked'} ${stars === 3 ? 'is-mastered' : ''}`}
-                  onClick={() => handleStageTap(stage, unlocked)}
-                  style={{
-                    borderColor: unlocked ? `${stage.themeColor}55` : undefined,
-                  }}
-                >
-                  <div className="stage-card-top">
-                    <span
-                      className="level-pill"
-                      style={{
-                        backgroundColor: unlocked ? stage.themeColor : '#94a3b8',
-                      }}
-                    >
-                      Lv.{stage.levelNumber} {area.areaName}
-                    </span>
-                    <span
-                      className="stage-tag"
-                      style={{
-                        backgroundColor: stage.accentColor,
-                        color: stage.themeColor,
-                      }}
-                    >
-                      {stage.badgeLabel}
-                    </span>
-                  </div>
-
-                  <div className="stage-card-main">
-                    <div className="stage-emoji" aria-hidden="true">
-                      {unlocked ? area.boss.emoji : '🔒'}
-                    </div>
-                    <div className="stage-text">
-                      <div className="stage-title">{stage.title}</div>
-                      <div className="stage-subtitle">
-                        ボス：{area.boss.name} ／ {stage.subtitle}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="stage-card-footer">
-                    <div className="stage-stars" aria-label={`ほし ${stars}こ`}>
-                      {[1, 2, 3].map((n) => (
-                        <Star
-                          key={n}
-                          size={20}
-                          className={`star-svg ${n <= stars ? 'is-earned' : ''}`}
-                        />
-                      ))}
-                    </div>
-
-                    <div className="stage-reward-cta">
-                      <span className="stage-pt">+{stage.basePoints}pt〜</span>
-                      {unlocked ? (
-                        <span
-                          className="play-mini-btn"
-                          style={{ backgroundColor: stage.themeColor }}
-                        >
-                          <Play size={14} fill="currentColor" />
-                          <span>しゅっぱつ</span>
-                        </span>
-                      ) : (
-                        <span className="lock-mini-btn">
-                          <Lock size={14} />
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* なかま図鑑（おとも選択） */}
-      <section className="info-card companion-dex-card">
-        <div className="info-card-header">
-          <Heart size={20} className="info-icon-pink" />
-          <h3>
-            🐾 なかま ずかん（{account.companions.length} / {ALL_COMPANIONS.length}）
-          </h3>
-          <span className="dex-hint">
-            なかまを タップすると バトルに つれていけるよ！
-          </span>
+      {/* なかま図鑑 */}
+      <section className="panel-card">
+        <div className="panel-header">
+          <Heart size={19} className="info-icon-pink" />
+          <h2>
+            なかま ずかん（{account.companions.length} / {ALL_COMPANIONS.length}）
+          </h2>
+          <span className="panel-sub">タップすると バトルに つれていけるよ</span>
         </div>
 
         <div className="companion-grid">
@@ -384,27 +332,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 type="button"
                 disabled={!owned}
                 className={`companion-tile ${owned ? 'is-owned' : 'is-locked'} ${isSelected ? 'is-selected' : ''}`}
-                style={{
-                  borderColor: isSelected ? comp.color : undefined,
-                }}
                 onClick={() => {
                   if (!owned) return;
                   soundEngine.playTap();
                   onSelectCompanion(comp.id);
                 }}
               >
-                <span className="companion-emoji">
-                  {owned ? comp.emoji : '❔'}
-                </span>
+                {isSelected && (
+                  <span className="companion-selected-mark">
+                    <Check size={12} /> おとも中
+                  </span>
+                )}
+                <div className={`companion-art-box ${owned ? '' : 'is-silhouette'}`}>
+                  <CharacterArt artId={comp.artId} size={62} />
+                </div>
                 <span className="companion-name">
-                  {owned ? comp.name : `エリア${i + 1}の なかま`}
+                  {owned ? comp.name : `Lv.${i + 1} の なかま`}
                 </span>
                 <span className="companion-status">
-                  {isSelected
-                    ? 'いっしょに冒険中！'
-                    : owned
-                      ? 'タップで つれてく'
-                      : `Lv.${i + 1}クリアで仲間`}
+                  {owned ? comp.title : `Lv.${i + 1}クリアで仲間`}
                 </span>
               </button>
             );
@@ -412,14 +358,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </section>
 
-      {/* バッジ & 外部アプリ連携ステータス */}
-      <section className="bottom-info-grid">
-        <div className="info-card">
-          <div className="info-card-header">
-            <Award size={20} className="info-icon-amber" />
-            <h3>
+      {/* バッジ & 連携 */}
+      <div className="collection-bottom-grid">
+        <section className="panel-card">
+          <div className="panel-header">
+            <Award size={19} className="info-icon-amber" />
+            <h2>
               あつめた バッジ（{account.badges.length} / {BADGE_DEFINITIONS.length}）
-            </h3>
+            </h2>
           </div>
           <div className="badge-shelf">
             {BADGE_DEFINITIONS.map((badge) => {
@@ -430,18 +376,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   className={`badge-item ${earned ? 'is-earned' : 'is-locked'}`}
                   title={badge.description}
                 >
-                  <span className="badge-emoji">{earned ? badge.emoji : '❔'}</span>
+                  <span className="badge-emoji">{earned ? badge.emoji : '🔒'}</span>
                   <span className="badge-name">{badge.title}</span>
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
 
-        <div className="info-card link-status-card">
-          <div className="info-card-header">
-            <Link2 size={20} className="info-icon-sky" />
-            <h3>おてつだい・アカウントれんけい</h3>
+        <section className="panel-card">
+          <div className="panel-header">
+            <Link2 size={19} className="info-icon-sky" />
+            <h2>アカウント・ポイントれんけい</h2>
           </div>
           <div className="link-status-body">
             <div className="link-provider-row">
@@ -451,12 +397,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div className="link-provider-sub">
                   {account.externalLink.externalUserId
                     ? `れんけいID: ${account.externalLink.externalUserId}`
-                    : 'いまはこのiPadにほぞん中（あとから おてつだい・つりすごろく と連携できます）'}
+                    : 'あとから おてつだいポイント・つりすごろく と連携できます'}
                 </div>
               </div>
             </div>
             <div className="link-points-summary">
-              <span>まだおくっていない ポイント：</span>
+              <span>未同期ポイント</span>
               <strong>{account.pendingSyncPoints} pt</strong>
             </div>
             <button
@@ -468,11 +414,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               }}
             >
               <Link2 size={16} />
-              <span>れんけい せってい・確認</span>
+              <span>れんけい せっていを開く</span>
             </button>
           </div>
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </main>
   );
 };
