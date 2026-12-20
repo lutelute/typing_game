@@ -151,6 +151,21 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               </div>
             )}
 
+            {((result.counterBreaks ?? 0) > 0 || (result.feverCount ?? 0) > 0) && (
+              <div className="battle-bonus-chips">
+                {(result.counterBreaks ?? 0) > 0 && (
+                  <span className="battle-bonus-chip counter">
+                    ⚡ カウンターブレイク ×{result.counterBreaks}
+                  </span>
+                )}
+                {(result.feverCount ?? 0) > 0 && (
+                  <span className="battle-bonus-chip fever">
+                    🔥 フィーバー ×{result.feverCount}
+                  </span>
+                )}
+              </div>
+            )}
+
             <div className="result-metrics">
               <div className="metric-tile">
                 <Target size={20} className="metric-icon green" />

@@ -22,6 +22,12 @@ import {
   getCompanionById,
 } from '../data/adventure';
 import {
+  getWeaponById,
+  isWeaponUnlocked,
+  WEAPONS,
+  type WeaponId,
+} from '../data/weapons';
+import {
   getPlayerRank,
   getTotalStars,
   isStageUnlocked,
@@ -39,6 +45,7 @@ interface HomeScreenProps {
   onChangePlayMode: (mode: PlayMode) => void;
   onSelectStage: (stage: LevelStage) => void;
   onSelectCompanion: (companionId: string) => void;
+  onSelectWeapon: (weaponId: WeaponId) => void;
   onOpenSettingsLinkTab: () => void;
 }
 
@@ -49,6 +56,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onChangePlayMode,
   onSelectStage,
   onSelectCompanion,
+  onSelectWeapon,
   onOpenSettingsLinkTab,
 }) => {
   const defaultStageId = useMemo(() => {
@@ -87,6 +95,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const todayClears = account.dailyClears[getTodayKey()] ?? 0;
   const providerMeta = EXTERNAL_PROVIDERS[account.externalLink.provider];
   const activeCompanion = getCompanionById(account.selectedCompanionId);
+  const activeWeapon = getWeaponById(account.selectedWeaponId);
 
   const handleLaunch = (stage: LevelStage) => {
     soundEngine.unlock();
@@ -126,6 +135,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             records={account.stageRecords}
             unlockAllLevels={account.settings.unlockAllLevels}
             playerColor={account.color}
+            weaponId={activeWeapon.id}
             selectedStageId={selectedStage.id}
             onSelectNode={(stage, unlocked) => {
               soundEngine.unlock();
@@ -272,12 +282,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <section className="profile-summary-card">
         <div className="profile-summary-left">
           <div className="profile-art-wrap">
-            <HeroArt color={account.color} size={76} />
+            <HeroArt color={account.color} weaponId={activeWeapon.id} size={76} />
           </div>
           <div>
             <div className="profile-name">ゆうしゃ {account.name}</div>
             <div className="profile-rank-row">
               <span>{rank.emoji} {rank.title}</span>
+              <span className="weapon-equipped-chip">⚔️ {activeWeapon.name}</span>
               {rank.nextPointsNeeded !== null && (
                 <span className="muted-note">
                   （つぎまで あと {rank.nextPointsNeeded}pt）
@@ -312,6 +323,56 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       </section>
 
+      {/* 勇者のぶき装備（ほしを集めてアンロック！） */}
+      <section className="panel-card">
+        <div className="panel-header">
+          <Swords size={19} style={{ color: '#ff6b2c' }} />
+          <h2>ゆうしゃ の ぶき（ほしを集めて かいほう！）</h2>
+          <span className="panel-sub">ぶき を かえると こうげきの 見た目と パワーが かわるよ</span>
+        </div>
+
+        <div className="weapon-grid">
+          {WEAPONS.map((w) => {
+            const unlocked = isWeaponUnlocked(w, totalStars);
+            const equipped = activeWeapon.id === w.id;
+            return (
+              <button
+                key={w.id}
+                type="button"
+                disabled={!unlocked}
+                className={`weapon-card ${unlocked ? 'is-unlocked' : 'is-locked'} ${equipped ? 'is-equipped' : ''}`}
+                onClick={() => {
+                  if (!unlocked) return;
+                  soundEngine.playTap();
+                  onSelectWeapon(w.id);
+                }}
+              >
+                {equipped && (
+                  <span className="companion-selected-mark">
+                    <Check size={12} /> そうび中
+                  </span>
+                )}
+                <div className="weapon-preview-hero">
+                  <HeroArt
+                    color={unlocked ? account.color : '#94a3b8'}
+                    weaponId={w.id}
+                    size={56}
+                  />
+                </div>
+                <div className="weapon-info">
+                  <div className="weapon-name">{w.name}</div>
+                  <div className="weapon-desc">
+                    {unlocked
+                      ? w.description
+                      : `ほし ${w.requiredStars}こ で かいほう（あと ${Math.max(0, w.requiredStars - totalStars)}こ）`}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* なかま図鑑 */}
       <section className="panel-card">
         <div className="panel-header">
@@ -319,7 +380,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <h2>
             なかま ずかん（{account.companions.length} / {ALL_COMPANIONS.length}）
           </h2>
-          <span className="panel-sub">タップすると バトルに つれていけるよ</span>
+          <span className="panel-sub">おともごとに バトルスキルが はつどうするよ！</span>
         </div>
 
         <div className="companion-grid">
@@ -344,14 +405,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </span>
                 )}
                 <div className={`companion-art-box ${owned ? '' : 'is-silhouette'}`}>
-                  <CharacterArt artId={comp.artId} size={62} />
+                  <CharacterArt artId={comp.artId} size={60} />
                 </div>
                 <span className="companion-name">
                   {owned ? comp.name : `Lv.${i + 1} の なかま`}
                 </span>
-                <span className="companion-status">
-                  {owned ? comp.title : `Lv.${i + 1}クリアで仲間`}
+                <span
+                  className="companion-skill-pill"
+                  style={owned ? { backgroundColor: `${comp.color}1f`, color: comp.color } : undefined}
+                >
+                  {owned ? `⚡ ${comp.skillName}` : `Lv.${i + 1}クリアで仲間`}
                 </span>
+                {owned && (
+                  <span className="companion-status">{comp.skillDesc}</span>
+                )}
               </button>
             );
           })}

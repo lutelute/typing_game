@@ -117,6 +117,7 @@ export function createNewAccount(params: {
     badges: [],
     companions: [],
     selectedCompanionId: undefined,
+    selectedWeaponId: 'wand',
     pointHistory: [],
     externalLink: {
       provider: params.externalLink?.provider ?? 'local',
@@ -171,6 +172,7 @@ export function loadAppState(): PersistedAppState {
               acc.selectedCompanionId && companions.includes(acc.selectedCompanionId)
                 ? acc.selectedCompanionId
                 : companions[0],
+            selectedWeaponId: acc.selectedWeaponId ?? 'wand',
             pointHistory: acc.pointHistory ?? [],
             totalPoints: acc.totalPoints ?? 0,
             pendingSyncPoints: acc.pendingSyncPoints ?? 0,

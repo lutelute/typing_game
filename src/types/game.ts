@@ -78,6 +78,8 @@ export interface SessionResult {
   score: number;
   stars: 1 | 2 | 3;
   earnedPoints: number;
+  counterBreaks?: number;
+  feverCount?: number;
   isNewBest: boolean;
   playedAt: string;
 }

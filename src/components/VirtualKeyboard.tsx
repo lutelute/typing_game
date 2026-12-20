@@ -1,5 +1,9 @@
 import React from 'react';
-import { FINGER_META, KEYBOARD_ROWS } from '../data/keyboard';
+import {
+  FINGER_META,
+  getKeyDefinition,
+  KEYBOARD_ROWS,
+} from '../data/keyboard';
 
 interface VirtualKeyboardProps {
   nextKey: string | null;
@@ -11,9 +15,9 @@ interface VirtualKeyboardProps {
 }
 
 /**
- * 視認性最優先のクリーンキーボード
- * - 通常キーは清潔な白＋下辺に繊細な指カラーラインのみ
- * - 「次に押すべきキー」だけが鮮やかに光るため、初心者でも0.1秒で迷わず見つけられる
+ * 視認性＋「指の出発点 → 目的キー」可視化キーボード
+ * - 次に打つキーがオレンジでくっきり発光
+ * - 上段・下段・横のキーのときは、その指の出発点（ホームキー）に点線リングを表示！
  */
 export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
   nextKey,
@@ -26,6 +30,14 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
   const normalizedNext = nextKey?.toLowerCase() ?? null;
   const normalizedPressed = pressedKey?.toLowerCase() ?? null;
   const normalizedMiss = missKey?.toLowerCase() ?? null;
+  const nextKeyDef = getKeyDefinition(normalizedNext);
+  const anchorCode =
+    showGuideHighlight &&
+    nextKeyDef &&
+    nextKeyDef.moveDir !== 'stay' &&
+    nextKeyDef.homeAnchor !== nextKeyDef.code
+      ? nextKeyDef.homeAnchor
+      : null;
 
   const handlePointerDown = (
     e: React.PointerEvent<HTMLButtonElement>,
@@ -47,6 +59,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
             const finger = FINGER_META[keyDef.finger];
             const isNext =
               showGuideHighlight && normalizedNext === keyDef.code;
+            const isAnchor = anchorCode === keyDef.code;
             const isPressed = normalizedPressed === keyDef.code;
             const isMiss = normalizedMiss === keyDef.code;
 
@@ -58,6 +71,7 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                 className={[
                   'kb-key',
                   isNext ? 'is-next' : '',
+                  isAnchor ? 'is-home-anchor' : '',
                   isPressed ? 'is-pressed' : '',
                   isMiss ? 'is-miss' : '',
                   keyDef.isHomeKey ? 'is-home' : '',
@@ -65,9 +79,24 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
                 ]
                   .filter(Boolean)
                   .join(' ')}
+                style={
+                  isAnchor
+                    ? {
+                        borderColor: finger.color,
+                        boxShadow: `0 3.5px 0 #cbd5e1, inset 0 0 0 2px ${finger.color}66`,
+                      }
+                    : undefined
+                }
                 onPointerDown={(e) => handlePointerDown(e, keyDef.code)}
                 aria-label={keyDef.label}
               >
+                {isAnchor && (
+                  <span
+                    className="kb-anchor-dot"
+                    style={{ backgroundColor: finger.color }}
+                    aria-hidden="true"
+                  />
+                )}
                 <span className="kb-key-label">{keyDef.label}</span>
                 {keyDef.subLabel && (
                   <span className="kb-key-sub">{keyDef.subLabel}</span>

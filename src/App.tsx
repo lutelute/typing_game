@@ -12,6 +12,7 @@ import type {
 } from './types/account';
 import { LEVEL_STAGES } from './data/levels';
 import { getCompanionById, type CompanionDef } from './data/adventure';
+import { getWeaponById, type WeaponId } from './data/weapons';
 import {
   applyIncomingExternalLink,
   createNewAccount,
@@ -195,6 +196,16 @@ export const App: React.FC = () => {
     [updateActiveAccount]
   );
 
+  const handleSelectWeapon = useCallback(
+    (weaponId: WeaponId) => {
+      updateActiveAccount((acc) => ({
+        ...acc,
+        selectedWeaponId: weaponId,
+      }));
+    },
+    [updateActiveAccount]
+  );
+
   const handleCompleteStage = useCallback(
     (result: SessionResult) => {
       const {
@@ -278,6 +289,7 @@ export const App: React.FC = () => {
           onChangePlayMode={setPlayMode}
           onSelectStage={handleSelectStage}
           onSelectCompanion={handleSelectCompanion}
+          onSelectWeapon={handleSelectWeapon}
           onOpenSettingsLinkTab={() => setSettingsModalTab('link')}
         />
       )}
@@ -294,6 +306,7 @@ export const App: React.FC = () => {
           playerName={activeAccount.name}
           playerColor={activeAccount.color}
           companion={getCompanionById(activeAccount.selectedCompanionId)}
+          weapon={getWeaponById(activeAccount.selectedWeaponId)}
           onChangeKeySoundType={(keySoundType) =>
             handleUpdateSettings({ keySoundType })
           }

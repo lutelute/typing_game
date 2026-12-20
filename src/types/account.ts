@@ -1,4 +1,5 @@
 import type { StageRecord, TypingSettings } from './game';
+import type { WeaponId } from '../data/weapons';
 
 export type ExternalProviderType =
   | 'local'
@@ -48,6 +49,8 @@ export interface PlayerAccount {
   companions: string[];
   /** いま一緒にぼうけんしているおともキャラID */
   selectedCompanionId?: string;
+  /** いま装備しているぶきID */
+  selectedWeaponId?: WeaponId;
   /** ポイント獲得履歴 */
   pointHistory: PointLedgerEntry[];
   /** 外部アプリ（お手伝いポイント / tsuriすごろく等）との連携設定 */

@@ -14,6 +14,9 @@ export interface SessionInputMetrics {
   maxCombo: number;
   elapsedSec: number;
   previousBestScore?: number;
+  counterBreaks?: number;
+  feverCount?: number;
+  pointBonusRate?: number;
 }
 
 /**
@@ -70,6 +73,9 @@ export function buildSessionResult(metrics: SessionInputMetrics): SessionResult 
     maxCombo,
     elapsedSec,
     previousBestScore = 0,
+    counterBreaks = 0,
+    feverCount = 0,
+    pointBonusRate = 0,
   } = metrics;
 
   const safeElapsed = Math.max(1, Number(elapsedSec.toFixed(1)));
@@ -82,25 +88,33 @@ export function buildSessionResult(metrics: SessionInputMetrics): SessionResult 
     playMode
   );
 
-  // スコア計算：正確打鍵 + コンボボーナス + 正確率ボーナス + スピードボーナス
+  // スコア計算：正確打鍵 + コンボ + 正確率 + カウンター + フィーバー + スピード
   const baseScore = correctKeys * 25;
   const comboBonus = maxCombo * 15;
   const accuracyBonus = Math.round(accuracy * 4);
+  const battleBonus = counterBreaks * 120 + feverCount * 180;
   const speedBonus =
     playMode === 'challenge'
       ? Math.max(0, Math.round((stage.targetSeconds - safeElapsed) * 12))
       : 0;
-  const score = Math.max(100, baseScore + comboBonus + accuracyBonus + speedBonus);
+  const score = Math.max(
+    100,
+    baseScore + comboBonus + accuracyBonus + battleBonus + speedBonus
+  );
 
-  // おてつだいポイント計算（将来のお手伝いポイント連携用の標準値）
-  // 練習モードでもしっかりポイントGET、チャレンジモード＆高☆でボーナス！
+  // おてつだいポイント計算（バトルのカウンター・フィーバー・おともスキルでもボーナス！）
   const starMultiplier = stars === 3 ? 1.5 : stars === 2 ? 1.2 : 1.0;
   const modeBonus = playMode === 'challenge' ? 2 : 0;
   const perfectBonus = missKeys === 0 && correctKeys > 0 ? 3 : 0;
-  const earnedPoints = Math.max(
-    1,
-    Math.round(stage.basePoints * starMultiplier) + modeBonus + perfectBonus
-  );
+  const actionBonus = Math.min(4, counterBreaks + feverCount);
+  const rawPoints =
+    Math.round(stage.basePoints * starMultiplier) +
+    modeBonus +
+    perfectBonus +
+    actionBonus;
+  const skillExtra =
+    pointBonusRate > 0 ? Math.max(2, Math.round(rawPoints * pointBonusRate)) : 0;
+  const earnedPoints = Math.max(1, rawPoints + skillExtra);
 
   return {
     stageId: stage.id,
@@ -117,6 +131,8 @@ export function buildSessionResult(metrics: SessionInputMetrics): SessionResult 
     score,
     stars,
     earnedPoints,
+    counterBreaks,
+    feverCount,
     isNewBest: score > previousBestScore,
     playedAt: new Date().toISOString(),
   };

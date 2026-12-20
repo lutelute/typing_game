@@ -1,5 +1,15 @@
 import type { CharacterArtId } from '../components/GameArt';
 
+export type CompanionSkillType =
+  | 'combo-guard'
+  | 'fever-fast'
+  | 'fever-extend'
+  | 'power-up'
+  | 'counter-boost'
+  | 'crit-boost'
+  | 'point-up'
+  | 'legend-aura';
+
 export interface MonsterDef {
   id: string;
   name: string;
@@ -18,6 +28,9 @@ export interface CompanionDef {
   title: string;
   cheerQuote: string;
   color: string;
+  skillType: CompanionSkillType;
+  skillName: string;
+  skillDesc: string;
 }
 
 export interface AdventureAreaMeta {
@@ -42,11 +55,11 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     terrainEmoji: '🏡',
     skyGradient: 'linear-gradient(180deg, #dff4ff 0%, #f0fdf4 100%)',
     groundColor: '#86efac',
-    mapX: 14,
-    mapY: 75,
+    mapX: 13,
+    mapY: 77,
     minions: [
       { id: 'm1-1', name: 'ぷにスライム', emoji: '🟢', artId: 'slime', quote: 'まずは F と J だよ！' },
-      { id: 'm1-2', name: 'ころころどんぐり', emoji: '🌰', artId: 'acorn', quote: 'ゆっくり おしてみよう！' },
+      { id: 'm1-2', name: 'ころころどんぐり', emoji: '🌰', artId: 'acorn', quote: 'まんなかの だん を おぼえよう！' },
     ],
     boss: {
       id: 'b1',
@@ -54,7 +67,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       emoji: '👑',
       artId: 'slime-king',
       isBoss: true,
-      quote: 'ホームポジションを みせてごらん！',
+      quote: 'ゆびの おうち を マスターせよ！',
     },
     companion: {
       id: 'comp-slime',
@@ -63,10 +76,49 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       emoji: '🟢',
       artId: 'slime',
       title: 'むら一番の げんきスライム',
-      cheerQuote: 'ぽよん！いいちょうしだよ！',
+      cheerQuote: 'ぽよん！ミスしても 1かい まもるよ！',
       color: '#22c55e',
+      skillType: 'combo-guard',
+      skillName: 'コンボまもり',
+      skillDesc: '1バトルに 2かい、ミスしても コンボが とぎれない！',
     },
     treasureName: 'はじまりの たからばこ',
+    treasureEmoji: '🎁',
+  },
+  'lv1-rows': {
+    stageId: 'lv1-rows',
+    areaName: 'ジャンプの おか',
+    terrainEmoji: '🦘',
+    skyGradient: 'linear-gradient(180deg, #d8f8f3 0%, #ecfeff 100%)',
+    groundColor: '#5eead4',
+    mapX: 21,
+    mapY: 48,
+    minions: [
+      { id: 'm1r-1', name: 'どんぐりリス', emoji: '🐿️', artId: 'squirrel', quote: 'うえ と した へ ぴょん！' },
+      { id: 'm1r-2', name: 'はなびらちょう', emoji: '🦋', artId: 'butterfly', quote: 'ホーム に もどろう！' },
+    ],
+    boss: {
+      id: 'b1r',
+      name: 'ダッシュ キツネ',
+      emoji: '🦊',
+      artId: 'fox',
+      isBoss: true,
+      quote: 'ゆびジャンプ で ついてこられるかな？',
+    },
+    companion: {
+      id: 'comp-fox',
+      stageId: 'lv1-rows',
+      name: 'こんた',
+      emoji: '🦊',
+      artId: 'fox',
+      title: 'かぜのように すばやいキツネ',
+      cheerQuote: 'コン！フィーバー に すぐ 入れるよ！',
+      color: '#14b8a6',
+      skillType: 'fever-fast',
+      skillName: 'フィーバーかそく',
+      skillDesc: '8コンボで フィーバータイムに とつにゅう！',
+    },
+    treasureName: 'ジャンプの たからばこ',
     treasureEmoji: '🎁',
   },
   'lv1-vowels': {
@@ -75,8 +127,8 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     terrainEmoji: '🌈',
     skyGradient: 'linear-gradient(180deg, #e0f2fe 0%, #fefce8 100%)',
     groundColor: '#a3e635',
-    mapX: 25,
-    mapY: 42,
+    mapX: 30,
+    mapY: 23,
     minions: [
       { id: 'm2-1', name: 'はなびらちょう', emoji: '🦋', artId: 'butterfly', quote: 'A I U E O で おどろう！' },
       { id: 'm2-2', name: 'もこもこヒツジ', emoji: '🐑', artId: 'sheep', quote: 'ふわ〜 じょうずだね！' },
@@ -96,8 +148,11 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       emoji: '🐰',
       artId: 'rabbit',
       title: 'にじいろ草原の ウサギ',
-      cheerQuote: 'ぴょんぴょん！つぎもいけるよ！',
+      cheerQuote: 'ぴょんぴょん！カウンター ばつぐん！',
       color: '#f59e0b',
+      skillType: 'counter-boost',
+      skillName: 'カウンター強化',
+      skillDesc: 'カウンターブレイク の ダメージ＆スコア 大アップ！',
     },
     treasureName: 'にじいろ コインばこ',
     treasureEmoji: '💎',
@@ -108,8 +163,8 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     terrainEmoji: '🌲',
     skyGradient: 'linear-gradient(180deg, #dcfce7 0%, #fef9c3 100%)',
     groundColor: '#4ade80',
-    mapX: 43,
-    mapY: 25,
+    mapX: 45,
+    mapY: 31,
     minions: [
       { id: 'm3-1', name: 'いたずらキツネ', emoji: '🦊', artId: 'fox', quote: 'みじかい ことば わかるかな？' },
       { id: 'm3-2', name: 'どんぐりリス', emoji: '🐿️', artId: 'squirrel', quote: 'カリカリ はやいね！' },
@@ -129,8 +184,11 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       emoji: '🐻',
       artId: 'bear',
       title: 'もりのおだやか たいしょう',
-      cheerQuote: 'がお〜！すごく じょうずだぞ！',
+      cheerQuote: 'がお〜！こうげきパワー アップだぞ！',
       color: '#10b981',
+      skillType: 'power-up',
+      skillName: 'パワーアタック',
+      skillDesc: 'ぜんぶの こうげきダメージ +25% アップ！',
     },
     treasureName: 'もりの ぎんかばこ',
     treasureEmoji: '🪙',
@@ -141,7 +199,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     terrainEmoji: '🌊',
     skyGradient: 'linear-gradient(180deg, #cdeeff 0%, #ecfeff 100%)',
     groundColor: '#38bdf8',
-    mapX: 55,
+    mapX: 56,
     mapY: 54,
     minions: [
       { id: 'm4-1', name: 'チョキチョキガニ', emoji: '🦀', artId: 'crab', quote: 'てんてん「゛」も つかうよ！' },
@@ -162,8 +220,11 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       emoji: '🐬',
       artId: 'dolphin',
       title: 'うみの スピードスター',
-      cheerQuote: 'きゅい〜ん！波にのってきたね！',
+      cheerQuote: 'きゅい〜ん！フィーバー ながもちするよ！',
       color: '#0ea5e9',
+      skillType: 'fever-extend',
+      skillName: 'フィーバー延長',
+      skillDesc: 'フィーバータイムが +4びょう ながくなる！',
     },
     treasureName: 'うみの ひほうばこ',
     treasureEmoji: '🐚',
@@ -174,7 +235,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     terrainEmoji: '🌋',
     skyGradient: 'linear-gradient(180deg, #ede9fe 0%, #ffedd5 100%)',
     groundColor: '#fb923c',
-    mapX: 44,
+    mapX: 45,
     mapY: 80,
     minions: [
       { id: 'm5-1', name: 'ちびトリケラ', emoji: '🦕', artId: 'tricera', quote: 'ちいさい「っ」は 2かいおし！' },
@@ -195,8 +256,11 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       emoji: '🦖',
       artId: 'dino',
       title: 'かざんの つよつよきょうりゅう',
-      cheerQuote: 'ガオッ！きみの タイピング さいきょう！',
+      cheerQuote: 'ガオッ！かいしんの いちげき だそう！',
       color: '#8b5cf6',
+      skillType: 'crit-boost',
+      skillName: 'かいしん強化',
+      skillDesc: 'ノーミス撃破の かいしんダメージ 超アップ！',
     },
     treasureName: 'かざんの ダイヤばこ',
     treasureEmoji: '🌋',
@@ -208,7 +272,7 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     skyGradient: 'linear-gradient(180deg, #fce7f3 0%, #eef2ff 100%)',
     groundColor: '#f472b6',
     mapX: 73,
-    mapY: 72,
+    mapY: 70,
     minions: [
       { id: 'm6-1', name: 'ほこりオバケ', emoji: '☁️', artId: 'dust', quote: 'おてつだいパワーで ふきとばせ！' },
       { id: 'm6-2', name: 'ちらかしコゾウ', emoji: '👾', artId: 'imp', quote: 'かたづけ できるかな〜？' },
@@ -228,8 +292,11 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       emoji: '🌟',
       artId: 'star',
       title: 'おてつだい しんでんの精霊',
-      cheerQuote: 'キラキラ〜！ありがとうパワー まんたん！',
+      cheerQuote: 'キラキラ〜！ポイント たくさん ゲットだよ！',
       color: '#ec4899',
+      skillType: 'point-up',
+      skillName: 'ポイントボーナス',
+      skillDesc: 'クリア時の おてつだいポイントが +25% アップ！',
     },
     treasureName: 'おてつだい きんかばこ',
     treasureEmoji: '🏆',
@@ -240,8 +307,8 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
     terrainEmoji: '🏰',
     skyGradient: 'linear-gradient(180deg, #ffe4e6 0%, #fef3c7 100%)',
     groundColor: '#f87171',
-    mapX: 83,
-    mapY: 30,
+    mapX: 84,
+    mapY: 29,
     minions: [
       { id: 'm7-1', name: 'しろの ばんにん', emoji: '🤖', artId: 'knight', quote: 'ながい ぶんしょう に ちょうせんだ！' },
       { id: 'm7-2', name: 'いかずちナイト', emoji: '⚡', artId: 'spark', quote: 'ここまで きたとは やるな！' },
@@ -263,6 +330,9 @@ export const ADVENTURE_AREAS: Record<string, AdventureAreaMeta> = {
       title: 'でんせつの 黄金ドラゴン',
       cheerQuote: 'きみこそ でんせつの タイピングゆうしゃだ！',
       color: '#ef4444',
+      skillType: 'legend-aura',
+      skillName: 'でんせつオーラ',
+      skillDesc: 'コンボまもり＋ダメージUP＋ポイント+20% の最強わざ！',
     },
     treasureName: 'でんせつの おうかんばこ',
     treasureEmoji: '👑',

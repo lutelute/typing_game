@@ -1,4 +1,5 @@
 import React from 'react';
+import type { WeaponId } from '../data/weapons';
 
 export type CharacterArtId =
   | 'slime'
@@ -339,16 +340,17 @@ export const CharacterArt: React.FC<CharacterArtProps> = ({
 
 interface HeroArtProps {
   color: string;
-  avatarEmoji?: string;
+  weaponId?: WeaponId;
   size?: number;
   className?: string;
 }
 
 /**
- * オリジナルSVG ぼうけん勇者キャラ
+ * オリジナルSVG ぼうけん勇者キャラ（装備している武器が手に反映される！）
  */
 export const HeroArt: React.FC<HeroArtProps> = ({
   color,
+  weaponId = 'wand',
   size = 86,
   className = '',
 }) => {
@@ -378,10 +380,37 @@ export const HeroArt: React.FC<HeroArtProps> = ({
       <ellipse cx="42" cy="65" rx="4.2" ry="2.4" fill="#fb7185" opacity="0.6" />
       <ellipse cx="78" cy="65" rx="4.2" ry="2.4" fill="#fb7185" opacity="0.6" />
       <path d="M54 67 Q60 72 66 67" fill="none" stroke={STROKE} strokeWidth="3.5" strokeLinecap="round" />
-      {/* 黄金のタイピングステッキ/剣 */}
-      <path d="M90 74 L106 54" stroke="#38bdf8" strokeWidth="7" strokeLinecap="round" />
-      <path d="M90 74 L106 54" stroke={STROKE} strokeWidth="3" strokeLinecap="round" />
-      <circle cx="107" cy="53" r="6" fill="#fde047" stroke={STROKE} strokeWidth="3" />
+
+      {/* 装備武器 */}
+      {weaponId === 'wand' && (
+        <g>
+          <path d="M88 76 L105 54" stroke="#f59e0b" strokeWidth="7" strokeLinecap="round" />
+          <path d="M88 76 L105 54" stroke={STROKE} strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="107" cy="52" r="7" fill="#fde047" stroke={STROKE} strokeWidth="3" />
+        </g>
+      )}
+      {weaponId === 'blaster' && (
+        <g>
+          <rect x="86" y="64" width="26" height="14" rx="5" fill="#0ea5e9" stroke={STROKE} strokeWidth="3.5" />
+          <rect x="106" y="67" width="8" height="8" rx="3" fill="#bae6fd" stroke={STROKE} strokeWidth="2.5" />
+          <circle cx="96" cy="71" r="3" fill="#fef08a" />
+        </g>
+      )}
+      {weaponId === 'flame-sword' && (
+        <g>
+          <path d="M88 80 L110 42 L114 54 L94 84 Z" fill="#ef4444" stroke={STROKE} strokeWidth="3.2" strokeLinejoin="round" />
+          <path d="M95 72 L109 48" stroke="#fde047" strokeWidth="3" strokeLinecap="round" />
+          <path d="M84 74 L96 84" stroke="#fbbf24" strokeWidth="5" strokeLinecap="round" />
+        </g>
+      )}
+      {weaponId === 'rainbow-cannon' && (
+        <g>
+          <rect x="84" y="60" width="28" height="18" rx="8" fill="#a855f7" stroke={STROKE} strokeWidth="3.5" />
+          <rect x="90" y="64" width="14" height="4" rx="2" fill="#38bdf8" />
+          <rect x="90" y="70" width="14" height="4" rx="2" fill="#fde047" />
+          <polygon points="114,56 116,62 122,64 116,66 114,72 112,66 106,64 112,62" fill="#fde047" />
+        </g>
+      )}
     </svg>
   );
 };

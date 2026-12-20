@@ -3,6 +3,7 @@ import { Lock, Star } from 'lucide-react';
 import type { LevelStage, StageRecord } from '../types/game';
 import { getAreaMeta } from '../data/adventure';
 import { isStageUnlocked } from '../engine/scoring';
+import type { WeaponId } from '../data/weapons';
 import { CharacterArt, HeroArt } from './GameArt';
 import { soundEngine } from '../engine/sound';
 
@@ -11,6 +12,7 @@ interface AdventureMapProps {
   records: Record<string, StageRecord>;
   unlockAllLevels: boolean;
   playerColor: string;
+  weaponId: WeaponId;
   selectedStageId: string;
   onSelectNode: (stage: LevelStage, unlocked: boolean) => void;
   onLaunchStage: (stage: LevelStage) => void;
@@ -21,6 +23,7 @@ export const AdventureMap: React.FC<AdventureMapProps> = ({
   records,
   unlockAllLevels,
   playerColor,
+  weaponId,
   selectedStageId,
   onSelectNode,
   onLaunchStage,
@@ -47,14 +50,15 @@ export const AdventureMap: React.FC<AdventureMapProps> = ({
     };
   });
 
-  // S字ルートに沿ったなめらかな曲線パス（制御点オフセット）
+  // 8エリアのS字ルートに沿ったなめらかな曲線パス（制御点オフセット）
   const curveOffsets: Array<[number, number]> = [
-    [-35, -20], // Lv1 -> Lv2
-    [-25, -45], // Lv2 -> Lv3
-    [55, -25],  // Lv3 -> Lv4
-    [35, 35],   // Lv4 -> Lv5
-    [0, 55],    // Lv5 -> Lv6
-    [60, 0],    // Lv6 -> Lv7
+    [-26, -18], // Lv1 -> Lv2
+    [-22, -28], // Lv2 -> Lv3
+    [15, -26],  // Lv3 -> Lv4
+    [45, -18],  // Lv4 -> Lv5
+    [28, 30],   // Lv5 -> Lv6
+    [10, 52],   // Lv6 -> Lv7
+    [48, -10],  // Lv7 -> Lv8
   ];
 
   return (
@@ -265,7 +269,7 @@ export const AdventureMap: React.FC<AdventureMapProps> = ({
             >
               {isHeroHere && (
                 <div className="map-hero-marker" title="いまの ばしょ">
-                  <HeroArt color={playerColor} size={46} />
+                  <HeroArt color={playerColor} weaponId={weaponId} size={46} />
                 </div>
               )}
 

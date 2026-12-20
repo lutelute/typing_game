@@ -1,55 +1,89 @@
 import type { LevelStage, TypingPrompt } from '../types/game';
 
+/**
+ * 小学生・初心者向けの段階的カリキュラム：
+ * Lv.1〜Lv.2 は「文字より先に、指と場所」を体で覚える専用ステージ！
+ * Lv.3 以降で母音 → 単語 → 濁音/長音 → 促音/拗音 → おてつだい → 長文へと進む。
+ */
 export const LEVEL_STAGES: LevelStage[] = [
   {
     id: 'lv1-home',
     levelNumber: 1,
-    title: 'ゆびの おうち',
-    subtitle: 'F と J から はじめよう！',
-    description: 'まずは ひとさしゆびを F と J に おいて、1もじずつ おしてみよう。',
+    title: 'ゆびの おうち（まんなか）',
+    subtitle: 'まずは ゆびの ばしょ！F と J から',
+    description: 'もじ より さきに、8本の ゆびの おきばしょ（まんなかの だん）を おぼえよう！',
     emoji: '🏠',
-    themeColor: '#ff8a3d',
+    themeColor: '#ff7a2f',
     accentColor: '#fff1e6',
     inputMode: 'direct',
     questionCount: 10,
     targetSeconds: 35,
     basePoints: 5,
-    badgeLabel: '超はじめて',
+    badgeLabel: '① ゆびのばしょ',
     prompts: [
-      { id: 'h1', display: 'F', reading: 'f', emoji: '👆', hint: 'ひだり ひとさしゆび！ぽっちがあるよ' },
-      { id: 'h2', display: 'J', reading: 'j', emoji: '👆', hint: 'みぎ ひとさしゆび！ぽっちがあるよ' },
-      { id: 'h3', display: 'F J', reading: 'fj', emoji: '✨', hint: 'ひだり → みぎ のじゅんばん！' },
-      { id: 'h4', display: 'D', reading: 'd', emoji: '🌼', hint: 'ひだり なかゆび' },
-      { id: 'h5', display: 'K', reading: 'k', emoji: '🍀', hint: 'みぎ なかゆび' },
-      { id: 'h6', display: 'D K', reading: 'dk', emoji: '🎵', hint: 'なかゆび トントン！' },
-      { id: 'h7', display: 'S', reading: 's', emoji: '⭐', hint: 'ひだり くすりゆび' },
-      { id: 'h8', display: 'L', reading: 'l', emoji: '🌙', hint: 'みぎ くすりゆび' },
-      { id: 'h9', display: 'A', reading: 'a', emoji: '🍎', hint: 'ひだり こゆび' },
-      { id: 'h10', display: 'F D S A', reading: 'fdsa', emoji: '🖐️', hint: 'ひだりて ぜんぶ つかってみよう' },
-      { id: 'h11', display: 'J K L', reading: 'jkl', emoji: '✋', hint: 'みぎての ホームポジション！' },
-      { id: 'h12', display: 'A S D F', reading: 'asdf', emoji: '🎉', hint: 'ゆっくりで だいじょうぶ！' },
+      { id: 'h1', display: 'F', reading: 'f', emoji: '👆', hint: 'ひだり ひとさしゆび の おうち（ぽっち）' },
+      { id: 'h2', display: 'J', reading: 'j', emoji: '👆', hint: 'みぎ ひとさしゆび の おうち（ぽっち）' },
+      { id: 'h3', display: 'F J', reading: 'fj', emoji: '✨', hint: 'ひだり人 → みぎ人 の じゅんばん！' },
+      { id: 'h4', display: 'D', reading: 'd', emoji: '🌼', hint: 'ひだり なかゆび を そのまま おそう' },
+      { id: 'h5', display: 'K', reading: 'k', emoji: '🍀', hint: 'みぎ なかゆび を そのまま おそう' },
+      { id: 'h6', display: 'D K', reading: 'dk', emoji: '🎵', hint: 'りょうて の なかゆび トントン！' },
+      { id: 'h7', display: 'S', reading: 's', emoji: '⭐', hint: 'ひだり くすりゆび の ばしょ' },
+      { id: 'h8', display: 'L', reading: 'l', emoji: '🌙', hint: 'みぎ くすりゆび の ばしょ' },
+      { id: 'h9', display: 'A', reading: 'a', emoji: '🍎', hint: 'ひだり こゆび の ばしょ' },
+      { id: 'h10', display: 'F D S A', reading: 'fdsa', emoji: '🖐️', hint: 'ひだりて 4ほん じゅんばんに！' },
+      { id: 'h11', display: 'J K L', reading: 'jkl', emoji: '✋', hint: 'みぎて 3ぼん じゅんばんに！' },
+      { id: 'h12', display: 'A S D F', reading: 'asdf', emoji: '🎉', hint: 'まんなかの だん マスター！' },
+    ],
+  },
+  {
+    id: 'lv1-rows',
+    levelNumber: 2,
+    title: 'ゆびジャンプ（うえ・した・よこ）',
+    subtitle: 'ホームから うえ・した へ のばしてみよう',
+    description: 'F と J に もどりながら、うえの だん・したの だん・となり の ばしょを ゆびで おぼえよう！',
+    emoji: '🦘',
+    themeColor: '#14b8a6',
+    accentColor: '#ccfbf1',
+    inputMode: 'direct',
+    questionCount: 10,
+    targetSeconds: 42,
+    basePoints: 6,
+    badgeLabel: '② ゆびのうごき',
+    prompts: [
+      { id: 'r1', display: 'F G', reading: 'fg', emoji: '👉', hint: 'ひだり人：F から → みぎどなり G へ！' },
+      { id: 'r2', display: 'J H', reading: 'jh', emoji: '👈', hint: 'みぎ人：J から ← ひだりどなり H へ！' },
+      { id: 'r3', display: 'F R', reading: 'fr', emoji: '⬆️', hint: 'ひだり人：F から ↑ うえ の R へ！' },
+      { id: 'r4', display: 'J U', reading: 'ju', emoji: '⬆️', hint: 'みぎ人：J から ↑ うえ の U へ！' },
+      { id: 'r5', display: 'D E', reading: 'de', emoji: '⬆️', hint: 'ひだり中：D から ↑ うえ の E へ！' },
+      { id: 'r6', display: 'K I', reading: 'ki', emoji: '⬆️', hint: 'みぎ中：K から ↑ うえ の I へ！' },
+      { id: 'r7', display: 'L O', reading: 'lo', emoji: '⬆️', hint: 'みぎ薬：L から ↑ うえ の O へ！' },
+      { id: 'r8', display: 'J N', reading: 'jn', emoji: '⬇️', hint: 'みぎ人：J から ↙ した の N へ！' },
+      { id: 'r9', display: 'J M', reading: 'jm', emoji: '⬇️', hint: 'みぎ人：J から ↓ した の M へ！' },
+      { id: 'r10', display: 'F T', reading: 'ft', emoji: '↗️', hint: 'ひだり人：F から ↗ ななめうえ T へ！' },
+      { id: 'r11', display: 'J Y', reading: 'jy', emoji: '↖️', hint: 'みぎ人：J から ↖ ななめうえ Y へ！' },
+      { id: 'r12', display: 'D C', reading: 'dc', emoji: '⬇️', hint: 'ひだり中：D から ↓ した の C へ！' },
     ],
   },
   {
     id: 'lv1-vowels',
-    levelNumber: 2,
+    levelNumber: 3,
     title: 'あ・い・う・え・お',
-    subtitle: 'ローマ字の きほん 5もじ',
-    description: 'すべての ローマ字の もとに なる A・I・U・E・O を おぼえよう！',
+    subtitle: 'ゆびの ばしょが わかったら ローマ字へ！',
+    description: 'すべての ローマ字の もとに なる A・I・U・E・O を もじ と つなげよう！',
     emoji: '🌈',
     themeColor: '#f59e0b',
     accentColor: '#fef3c7',
     inputMode: 'romaji',
     questionCount: 10,
-    targetSeconds: 40,
-    basePoints: 6,
-    badgeLabel: 'はじめて',
+    targetSeconds: 42,
+    basePoints: 7,
+    badgeLabel: '③ もじ入門',
     prompts: [
-      { id: 'v1', display: 'あ', reading: 'あ', emoji: '🐜', hint: '「あ」は A（ひだり こゆび）' },
-      { id: 'v2', display: 'い', reading: 'い', emoji: '🍓', hint: '「い」は I（みぎ なかゆび）' },
-      { id: 'v3', display: 'う', reading: 'う', emoji: '🐰', hint: '「う」は U（みぎ ひとさしゆび）' },
-      { id: 'v4', display: 'え', reading: 'え', emoji: '✏️', hint: '「え」は E（ひだり なかゆび）' },
-      { id: 'v5', display: 'お', reading: 'お', emoji: '🍙', hint: '「お」は O（みぎ くすりゆび）' },
+      { id: 'v1', display: 'あ', reading: 'あ', emoji: '🐜', hint: '「あ」は ひだり こゆび（A）' },
+      { id: 'v2', display: 'い', reading: 'い', emoji: '🍓', hint: '「い」は みぎ なかゆび を ↑うえ（I）' },
+      { id: 'v3', display: 'う', reading: 'う', emoji: '🐰', hint: '「う」は みぎ ひとさしゆび を ↑うえ（U）' },
+      { id: 'v4', display: 'え', reading: 'え', emoji: '✏️', hint: '「え」は ひだり なかゆび を ↑うえ（E）' },
+      { id: 'v5', display: 'お', reading: 'お', emoji: '🍙', hint: '「お」は みぎ くすりゆび を ↑うえ（O）' },
       { id: 'v6', display: 'あい', reading: 'あい', emoji: '❤️', hint: 'A と I を つなげよう' },
       { id: 'v7', display: 'うえ', reading: 'うえ', emoji: '⬆️', hint: 'U と E！' },
       { id: 'v8', display: 'あお', reading: 'あお', emoji: '🔵', hint: 'A と O！' },
@@ -62,7 +96,7 @@ export const LEVEL_STAGES: LevelStage[] = [
   },
   {
     id: 'lv2-short-words',
-    levelNumber: 3,
+    levelNumber: 4,
     title: 'はじめての ことば',
     subtitle: '2〜3もじの みじかい たんご',
     description: '「ねこ」「いぬ」「うみ」など、みぢかな ことばを うってみよう！',
@@ -72,7 +106,7 @@ export const LEVEL_STAGES: LevelStage[] = [
     inputMode: 'romaji',
     questionCount: 10,
     targetSeconds: 50,
-    basePoints: 8,
+    basePoints: 9,
     badgeLabel: 'しょきゅう',
     prompts: [
       { id: 's1', display: 'ねこ', reading: 'ねこ', emoji: '🐱' },
@@ -99,7 +133,7 @@ export const LEVEL_STAGES: LevelStage[] = [
   },
   {
     id: 'lv3-animals-food',
-    levelNumber: 4,
+    levelNumber: 5,
     title: 'どうぶつ・たべもの',
     subtitle: 'てんてん「゛」まる「゜」のばす「ー」',
     description: 'りんご や ぱんだ、けーき に ちょうせん！「ん」や「ー」も でてくるよ。',
@@ -109,7 +143,7 @@ export const LEVEL_STAGES: LevelStage[] = [
     inputMode: 'romaji',
     questionCount: 10,
     targetSeconds: 60,
-    basePoints: 10,
+    basePoints: 11,
     badgeLabel: 'ちゅうきゅう',
     prompts: [
       { id: 'a1', display: 'りんご', reading: 'りんご', emoji: '🍎' },
@@ -134,7 +168,7 @@ export const LEVEL_STAGES: LevelStage[] = [
   },
   {
     id: 'lv4-small-kana',
-    levelNumber: 5,
+    levelNumber: 6,
     title: 'ちいさい っ・ゃ・ゅ・ょ',
     subtitle: 'かっこいい ことばを うとう！',
     description: '「っ」は つぎの アルファベットを 2かい！きょうりゅう や サッカーに ちょうせん！',
@@ -144,7 +178,7 @@ export const LEVEL_STAGES: LevelStage[] = [
     inputMode: 'romaji',
     questionCount: 10,
     targetSeconds: 70,
-    basePoints: 12,
+    basePoints: 13,
     badgeLabel: 'レベルアップ',
     prompts: [
       { id: 'k1', display: 'きって', reading: 'きって', emoji: '📮', hint: '「って」は T を 2かい（tte）！' },
@@ -167,7 +201,7 @@ export const LEVEL_STAGES: LevelStage[] = [
   },
   {
     id: 'lv5-otetsudai',
-    levelNumber: 6,
+    levelNumber: 7,
     title: 'おてつだい ミッション',
     subtitle: 'おうちの ありがとう・おてつだい',
     description: 'おてつだいや あいさつの ことばを うって、たくさん ポイントを ためよう！',
@@ -177,7 +211,7 @@ export const LEVEL_STAGES: LevelStage[] = [
     inputMode: 'romaji',
     questionCount: 10,
     targetSeconds: 80,
-    basePoints: 15,
+    basePoints: 16,
     badgeLabel: 'おてつだい',
     prompts: [
       { id: 'o1', display: 'ありがとう', reading: 'ありがとう', emoji: '💐' },
@@ -200,7 +234,7 @@ export const LEVEL_STAGES: LevelStage[] = [
   },
   {
     id: 'lv6-master',
-    levelNumber: 7,
+    levelNumber: 8,
     title: 'マスター チャレンジ',
     subtitle: 'ながい ぶんしょう に ちょうせん！',
     description: 'ここまで きたら タイピングめいじん！ながい ぶんを すいすい うってみよう！',
@@ -210,7 +244,7 @@ export const LEVEL_STAGES: LevelStage[] = [
     inputMode: 'romaji',
     questionCount: 8,
     targetSeconds: 85,
-    basePoints: 20,
+    basePoints: 22,
     badgeLabel: 'めいじん',
     prompts: [
       { id: 'm1', display: 'しんかんせんにのろう', reading: 'しんかんせんにのろう', emoji: '🚅' },
@@ -227,16 +261,16 @@ export const LEVEL_STAGES: LevelStage[] = [
   },
 ];
 
-/**
- * ステージから出題リストを生成する
- * Lv.1-1（ホームポジション）とLv.1-2（あいうえお）は最初の数問をやさしい順番で出して自信をつけさせる！
- */
 export function selectPromptsForStage(stage: LevelStage): TypingPrompt[] {
   const pool = [...stage.prompts];
 
-  if (stage.id === 'lv1-home' || stage.id === 'lv1-vowels') {
-    const fixedHead = pool.slice(0, 5);
-    const rest = shuffleArray(pool.slice(5));
+  if (
+    stage.id === 'lv1-home' ||
+    stage.id === 'lv1-rows' ||
+    stage.id === 'lv1-vowels'
+  ) {
+    const fixedHead = pool.slice(0, 6);
+    const rest = shuffleArray(pool.slice(6));
     return [...fixedHead, ...rest].slice(0, stage.questionCount);
   }
 
